@@ -2,6 +2,56 @@
 
 Every design choice and deviation from the project brief, with the reason. Newest entries at the top.
 
+## 2026-12-21 — Phase 8 planned: find AuM's length cliff and its cause; test whether h/Δ fragility is a quantizer artifact
+
+Pre-submission review of the Phase 7 draft found claims the data does not
+support. Checks run locally over committed results:
+
+- **AuM's collapse is probably not state "forgetting".** AuM classifies
+  from a *middle* class token, yet at 20s (W8A16, 3pc) words placed in the
+  middle score worst (5.7%) vs start 10.5% / end 11.4%. A long-range
+  memory failure would predict the opposite. Remaining suspects: noise
+  padding (every extended clip is ~95% background noise, native clips have
+  none) and position-embedding resampling (FlexiPosEmbed stretches ~8 time
+  positions to ~125).
+- **Δ is not intact at 6-bit.** Paired over the same 140 clips, Δ6 − A6 =
+  −8.6pp [−13.6, −3.6]; Δ8 − A8 = −1.4pp [−4.3, +1.4].
+- **The Δ quantizer may cause the cliff.** Δ is post-softplus (> 0) but
+  fake_quantize is signed symmetric per-tensor: at 4-bit only 7 positive
+  levels, and any Δ < amax/14 rounds to exactly 0 (Δ=0 => that step ignores
+  its input). A = −exp(A_log) < 0, so exp(ΔA) ≤ 1: the draft's
+  "exponentially amplified" explanation is wrong.
+- **AST's W4A16 drop survives a clip-clustered paired test** (vs W8A16,
+  resampling the 105 source clips): 20s −5.4pp [−9.5, −1.6], 40s −9.5pp
+  [−14.0, −5.4], 80s −7.6pp [−11.4, −3.8], 160s −0.6pp [−3.2, +1.9].
+- **Table 2 has no same-clip full-precision row** (the 1680 Phase 4 rows
+  are 12 quantized conditions x 140 clips only).
+
+**Plan, each step gating the next** (decided before seeing any new numbers):
+
+1. *Length cliff, full precision* (`scripts/phase8_length_cliff_eval.py`):
+   both models, the same 140 native clips, lengths 2/3/5/10/20s x
+   start/middle/end x padding {noise, fbankpad}, plus a native row per
+   clip. `fbankpad` places the native log-mel frames inside zero frames,
+   the exact padding both checkpoints were trained with, so it extends
+   length without adding any new acoustic content. Inputs are built in
+   memory (`src/ssmquant/data/length_variants.py`, noise seeded per item),
+   so no new .wav files ship. Rows are appended and flushed per clip.
+2. *Quantization vs length*, only at lengths where AuM's full-precision
+   accuracy is clearly above chance after step 1. Pre-registered test per
+   length: (AuM FP − AuM Q) − (AST FP − AST Q), paired on clip,
+   cluster-bootstrapped on source clip. FP rows are produced in the same
+   job. If no such length exists, the cliff location itself is the H1
+   result and this step is skipped.
+3. *Δ/h quantizer variants, native length*: fraction of Δ rounding to
+   exactly 0 at 8/6/4-bit; Δ with an unsigned quantizer and with
+   percentile clipping; h with a per-channel scale; plus the missing FP
+   row on the 140 clips.
+
+Not decided yet: a position-embedding variant for AuM (no principled
+"extrapolate" option exists for FlexiPosEmbed). Added only if step 1
+shows the collapse survives fbankpad, i.e. is not about noise.
+
 ## 2026-10-19 — Phase 7: paper draft written and compiled (`paper/`)
 
 Every number in the draft is pulled directly from the committed results
