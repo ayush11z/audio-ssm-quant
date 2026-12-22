@@ -2,6 +2,46 @@
 
 Every design choice and deviation from the project brief, with the reason. Newest entries at the top.
 
+## 2026-12-23 — Correction to step 3: AuM's quantized path was nondeterministic across processes (fixed); mechanism is open
+
+**Nondeterminism found and fixed.** Seed-0 W8A8 per-tensor predictions
+in step 3 differed from step 2's on 168/2660 AuM items (0 at native, more
+at longer lengths; AST and all FP rows matched exactly). Diagnosis
+(`determinism_check*` in scripts/modal_phase8_app.py, AuM, 3s/5s):
+- two runs in one process: 0/1680 differ
+- two processes, same container: 114/1680 differ
+- two processes with deterministic CUDA flags only: 38/980 differ
+- deterministic flags + PYTHONHASHSEED=0: **0/980 differ**
+
+So something in AuM's quantized path depended on per-process hash
+ordering. All future runs set PHASE8_DETERMINISTIC=1 and PYTHONHASHSEED=0.
+Effect on results so far: per-item predictions jitter, but net accuracy
+across 4 independent processes at 3s was 56.9–57.6% and at 5s 24.9–25.6%,
+so run-to-run noise in the aggregate is about ±0.4pp. The 3–7pp AuM-specific
+per-tensor drops are far above that, but the per-seed differences in step 3
+(e.g. seed 1 vs seed 0) are partly this noise, not calibration-set effects.
+
+**Overclaims in the step 3 entry, corrected:**
+- Length-matched calibration: the paired AuM gain (length-matched minus
+  native, seed 0, CI over clips) is 2s +.007 [−.007,.023], 3s +.024
+  [.002,.046], 5s +.027 [.002,.054]. That is a 30–40% reduction at 3s, not
+  "halves", and the CIs do not include the ±0.4pp process noise.
+- "Rounding, not clipping" is not supported: length-matched scales are at
+  least as wide, so rounding error is not smaller; if their small benefit
+  is real, clipping is part of it. The flip-rate split is confounded
+  (clipping occurs on 98–100% of fbankpad items, so the no-clipping group
+  is mostly short noise-padded items).
+- **Mechanism: open.** What holds: FP cliff at 2–5s; a 3–7pp AuM-specific
+  cost from static per-tensor W8A8 past training length, replicated on 3
+  calibration sets and absent at native; nothing from weight-only or
+  per-token.
+
+**Before the paper's title claim is safe:** a confirmatory run on fresh
+test clips (the effect was found among 12 cells on the same 140 clips),
+deterministic, per-tensor W8A8 at 2s and 3s, plus dynamic per-tensor
+(separates static-vs-dynamic from granularity) and per-slot isolation with
+per-slot clip stats.
+
 ## 2026-12-22 — Phase 8 step 3 DONE (Modal L4): the per-tensor effect is robust to seed; native calibration explains part of it, clipping does not explain it
 
 `results/phase8_{aum,ast}_calib_{seeds,lenmatched}.jsonl`; analysis

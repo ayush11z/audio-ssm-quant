@@ -134,3 +134,54 @@ def calib():
     calls = [eval_length_cliff.spawn(m, a, f"phase8_{m}_calib_{k}.jsonl", QUANT)
              for m in ("ast", "aum") for k, a in CAL_RUNS.items()]
     print("return codes:", [c.get() for c in calls])
+
+
+@app.function(image=image, volumes={VOL: volume}, gpu=GPU, timeout=3600)
+def determinism_check() -> str:
+    """AuM W8A8 per-tensor seed 0 at 3/5s: twice in one process (duplicate
+    seed => two model instances, rows written in order) and once more in a
+    second process, same container. Separates within-process, cross-process
+    and cross-container nondeterminism."""
+    import os
+    import subprocess
+    _stage()
+    os.makedirs(f"{VOL}/results_phase8", exist_ok=True)
+    base = ["python3", "-u", f"{REPO}/scripts/{QUANT}", "--model", "aum", "--conditions", "w8a8_per_tensor",
+            "--lengths", "3", "5"]
+    for out, seeds in [("det_inproc.jsonl", ["0", "0"]), ("det_proc2.jsonl", ["0"])]:
+        p = f"{VOL}/results_phase8/{out}"
+        if os.path.exists(p):
+            os.remove(p)
+        subprocess.run(base + ["--calib-seeds", *seeds, "--out", p], cwd=REPO, check=True)
+    subprocess.run(["nvidia-smi", "--query-gpu=name,driver_version", "--format=csv"])
+    volume.commit()
+    return "ok"
+
+
+@app.local_entrypoint()
+def determinism():
+    print(determinism_check.remote())
+
+
+@app.function(image=image, volumes={VOL: volume}, gpu=GPU, timeout=3600)
+def determinism_check2() -> str:
+    """Same as determinism_check but two separate processes with
+    PHASE8_DETERMINISTIC=1, 3s only."""
+    import os
+    import subprocess
+    _stage()
+    env = {**os.environ, "PHASE8_DETERMINISTIC": "1", "PYTHONHASHSEED": "0"}
+    for out in ("det_d1.jsonl", "det_d2.jsonl"):
+        p = f"{VOL}/results_phase8/{out}"
+        if os.path.exists(p):
+            os.remove(p)
+        subprocess.run(["python3", "-u", f"{REPO}/scripts/{QUANT}", "--model", "aum", "--conditions",
+                        "w8a8_per_tensor", "--lengths", "3", "--calib-seeds", "0", "--out", p],
+                       cwd=REPO, check=True, env=env)
+    volume.commit()
+    return "ok"
+
+
+@app.local_entrypoint()
+def determinism2():
+    print(determinism_check2.remote())

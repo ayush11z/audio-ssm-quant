@@ -25,9 +25,15 @@ Pre-registered test (DECISIONS.md): per length, (AuM FP - AuM Q) -
 """
 import argparse
 import json
+import os
 import sys
 import time
 from pathlib import Path
+
+if os.environ.get("PHASE8_DETERMINISTIC"):
+    # Must be set before CUDA initializes. See DECISIONS.md 2026-12-23:
+    # AuM's quantized path was bit-stable within a process but not across.
+    os.environ.setdefault("CUBLAS_WORKSPACE_CONFIG", ":4096:8")
 
 import soundfile as sf
 import torch
@@ -203,6 +209,12 @@ def main():
                       r["source_clip"], r["length_sec"], r["padding"], r["position"]))
         print(f"resuming: {len(done)} rows already in {out}")
 
+    if os.environ.get("PHASE8_DETERMINISTIC"):
+        torch.backends.cuda.matmul.allow_tf32 = False
+        torch.backends.cudnn.allow_tf32 = False
+        torch.backends.cudnn.benchmark = False
+        torch.use_deterministic_algorithms(True, warn_only=True)
+        print("deterministic mode on", flush=True)
     device = "cuda" if torch.cuda.is_available() else "cpu"
     bg = load_bg_tracks()
     clips = []
