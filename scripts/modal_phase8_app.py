@@ -9,6 +9,8 @@ disk here -- no REPO_COMMIT pin to forget to bump.
 Usage (from the repo root):
     modal run scripts/modal_phase8_app.py::smoke         # 4 clips, 2s, both models
     modal run scripts/modal_phase8_app.py::length_cliff  # full experiment 1, both models in parallel
+    modal run scripts/modal_phase8_app.py::quant_smoke   # step 2 smoke: 4 clips, 2s, all 5 conditions
+    modal run scripts/modal_phase8_app.py::quant_length  # step 2: PTQ grid at 2/3/5s
     modal volume get audio-ssm-quant-data results_phase8/ results/
 """
 from pathlib import Path
@@ -47,6 +49,7 @@ image = (
     .add_local_dir(LOCAL / "src", f"{REPO}/src")
     .add_local_dir(LOCAL / "scripts", f"{REPO}/scripts", ignore=["__pycache__", "nautilus"])
     .add_local_file(LOCAL / "results" / "phase1_eval_manifest.json", f"{REPO}/results/phase1_eval_manifest.json")
+    .add_local_file(LOCAL / "results" / "phase3_calibration_seed0.json", f"{REPO}/results/phase3_calibration_seed0.json")
 )
 
 
@@ -65,14 +68,15 @@ def _stage():
 
 
 @app.function(image=image, volumes={VOL: volume}, gpu=GPU, timeout=4 * 3600)
-def eval_length_cliff(model: str, extra_args: list[str], out_name: str) -> int:
+def eval_length_cliff(model: str, extra_args: list[str], out_name: str,
+                      script: str = "phase8_length_cliff_eval.py") -> int:
     import os
     import subprocess
     _stage()
     os.makedirs(f"{VOL}/results_phase8", exist_ok=True)
     out = f"{VOL}/results_phase8/{out_name}"
     try:
-        r = subprocess.run(["python3", "-u", f"{REPO}/scripts/phase8_length_cliff_eval.py",
+        r = subprocess.run(["python3", "-u", f"{REPO}/scripts/{script}",
                             "--model", model, "--out", out, *extra_args], cwd=REPO)
     finally:
         volume.commit()
@@ -89,4 +93,20 @@ def smoke():
 @app.local_entrypoint()
 def length_cliff():
     calls = [eval_length_cliff.spawn(m, [], f"phase8_{m}_length_cliff_fp.jsonl") for m in ("ast", "aum")]
+    print("return codes:", [c.get() for c in calls])
+
+
+QUANT = "phase8_quant_length_eval.py"
+
+
+@app.local_entrypoint()
+def quant_smoke():
+    calls = [eval_length_cliff.spawn(m, ["--limit", "4", "--lengths", "2"], f"smoke_quant_{m}.jsonl", QUANT)
+             for m in ("ast", "aum")]
+    print("return codes:", [c.get() for c in calls])
+
+
+@app.local_entrypoint()
+def quant_length():
+    calls = [eval_length_cliff.spawn(m, [], f"phase8_{m}_quant_length.jsonl", QUANT) for m in ("ast", "aum")]
     print("return codes:", [c.get() for c in calls])
