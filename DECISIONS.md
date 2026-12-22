@@ -2,6 +2,46 @@
 
 Every design choice and deviation from the project brief, with the reason. Newest entries at the top.
 
+## 2026-12-22 — Phase 8 step 3 DONE (Modal L4): the per-tensor effect is robust to seed; native calibration explains part of it, clipping does not explain it
+
+`results/phase8_{aum,ast}_calib_{seeds,lenmatched}.jsonl`; analysis
+`scripts/phase8_analyze_calib.py` -> `results/phase8_calib_summary.json`.
+W8A8 per-tensor only. The instrumented fake_quantize leaves predictions
+unchanged (smoke: 0/56 mismatches vs step 2).
+
+**(a) Three calibration seeds**, excess drop (AuM − AST), positions and paddings pooled:
+
+| | native | 2s | 3s | 5s |
+|---|---|---|---|---|
+| seed 0 | −.007 | +.029 [.010,.049] | +.061 [.033,.089] | +.019 [−.011,.049] |
+| seed 1 | −.014 | +.041 [.018,.064] | +.082 [.052,.113] | +.038 [.007,.068] |
+| seed 2 | .000 | +.031 [.014,.049] | +.058 [.031,.087] | +.024 [−.002,.050] |
+| pooled | −.007 [−.029,.010] | **+.033 [.016,.052]** | **+.067 [.043,.093]** | **+.027 [.002,.052]** |
+
+Replicates on every seed; with seeds pooled it is significant at all
+three lengths and absent at native.
+
+**(b) Length-matched calibration** (seed 0; recalibrated on the 256
+calibration clips extended to the eval length and padding): excess drop
+2s +.029 -> +.020 [.001,.039], 3s +.061 -> +.037 [.010,.063], 5s +.019 ->
+−.007. It shrinks the effect by roughly 40% at 2–3s but does not remove it.
+
+**(c) Clipping under native calibration** (seed 0): AuM's clipping does
+grow with length (share of items with any clipped layer: 43% native ->
+98–100% at 2–5s with fbankpad), but AST's grows as much with noise padding
+(26% -> 98% at 5s) and AST is unaffected; clipped elements stay ~1e-6 of
+all activations. Among AuM items correct in FP, the flip rate is 13.4%
+with any clipping vs 11.3% without. Clipping is therefore not the main
+mechanism.
+
+Current best reading (hypothesis, not yet tested): per-tensor scales
+are too coarse for AuM's longer-sequence activations; rounding error,
+not clipping, accumulates through the recurrence. This fits per-token
+scaling removing the effect entirely and wider, length-matched scales
+only partly helping. Next test: quantize AuM's four activation slots
+(in_proj, x_proj, dt_proj, out_proj) one at a time to find which one
+carries the effect. dt_proj feeds Δ, the tensor Phase 4 found fragile.
+
 ## 2026-12-22 — Phase 8 step 2 DONE (Modal L4): H1 holds, but only for static per-tensor activation quantization
 
 `results/phase8_{aum,ast}_quant_length.jsonl` (13300 rows each: 5
