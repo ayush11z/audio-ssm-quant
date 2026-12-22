@@ -56,17 +56,59 @@ CONDITIONS = {
     "w8a8_per_token": (W8, A8K),
     "w8a8_per_tensor": (W8, A8T),
 }
-CALIB_SEED = 0
 
 
-def calibration_fbanks():
-    recs = json.load(open(PROJECT_ROOT / "results" / f"phase3_calibration_seed{CALIB_SEED}.json"))
+def calibration_fbanks(seed=0, length=None, padding=None, bg=None):
+    """Phase 3's 256-clip calibration set for `seed`. length=None: native
+    (padded to 128 frames, as in Phase 3). Otherwise each clip is extended
+    to `length` with `padding` exactly like the eval inputs, positions
+    cycling start/middle/end -- the "length-matched calibration" variant."""
+    recs = json.load(open(PROJECT_ROOT / "results" / f"phase3_calibration_seed{seed}.json"))
     out = []
-    for r in recs:
+    for i, r in enumerate(recs):
         a, sr = sf.read(PROJECT_ROOT / r["wav"], dtype="float32")
         assert sr == SR
-        out.append(pad_or_crop(raw_fbank(a), NATIVE_FRAMES))
+        fbn = raw_fbank(a)
+        if length is None:
+            out.append(pad_or_crop(fbn, NATIVE_FRAMES))
+            continue
+        pos = POSITIONS[i % 3]
+        if padding == "noise":
+            out.append(raw_fbank(noise_waveform(a, length, pos, bg, item_seed("calib", r["wav"], length, pos))))
+        else:
+            out.append(fbank_pad(fbn, frames_for_seconds(length), pos))
     return out
+
+
+# ---- clipping instrumentation: wraps the fake_quantize both quantization
+# paths call, counting activation elements that fall outside a static
+# per-tensor scale's range. Only active when STATS is not None.
+import ssmquant.models.aum_quantized_mamba as _aqm  # noqa: E402
+import ssmquant.quant.apply as _apply  # noqa: E402
+
+STATS = None
+_orig_fq = _apply.fake_quantize
+
+
+def _counting_fq(x, bits, granularity="per_tensor", dim=0, symmetric=True, scale=None):
+    if STATS is not None and bits and granularity == "per_tensor" and scale is not None:
+        qmax = 2 ** (bits - 1) - 1
+        r = (x.detach().abs() / (torch.as_tensor(scale, device=x.device) * qmax)).float()
+        clipped = (r > 1 + 0.5 / qmax)
+        STATS["n"] += x.numel()
+        STATS["clipped"] += int(clipped.sum())
+        STATS["calls"] += 1
+        STATS["calls_clipping"] += int(clipped.any())
+        STATS["max_ratio"] = max(STATS["max_ratio"], float(r.max()))
+    return _orig_fq(x, bits, granularity=granularity, dim=dim, symmetric=symmetric, scale=scale)
+
+
+_apply.fake_quantize = _counting_fq
+_aqm.fake_quantize = _counting_fq
+
+
+def new_stats():
+    return {"n": 0, "clipped": 0, "calls": 0, "calls_clipping": 0, "max_ratio": 0.0}
 
 
 class ASTQ(AST):
@@ -79,7 +121,7 @@ class ASTQ(AST):
         quantize_linear_weights_(self.model, w)
         scales = None
         if a.get("granularity") == "per_tensor":
-            self.set_frames(NATIVE_FRAMES)
+            self.set_frames(calib[0].shape[0])
             xs = [((fb - self.mean) / (self.std * 2)).unsqueeze(0).to(device) for fb in calib]
             scales = calibrate_activation_scales(
                 self.model, xs, bits=a["bits"],
@@ -100,8 +142,9 @@ class AuMQ(AuM):
         self.mamba_scales_by_index = self.head_scale = None
         self._patched = self._hooks = None
         if self.w is not None and self.a.get("granularity") == "per_tensor":
-            # Calibrate once on a native-length model, as Phase 3 did.
-            super().set_frames(NATIVE_FRAMES)
+            # Calibrate on a model built at the calibration inputs' length
+            # (native, as in Phase 3, unless length-matched calibration).
+            super().set_frames(calib[0].shape[0])
             quantize_linear_weights_(self.model, self.w)
             xs = [((fb - self.MEAN) / (self.STD * 2)).unsqueeze(0).to(device) for fb in calib]
             self.mamba_scales_by_index = calibrate_bimamba_v1_scales_by_index(self.model, xs, bits=self.a["bits"])
@@ -129,10 +172,18 @@ class AuMQ(AuM):
 
 
 def main():
+    global STATS
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", choices=["ast", "aum"], required=True)
     ap.add_argument("--conditions", nargs="+", default=list(CONDITIONS), choices=list(CONDITIONS))
     ap.add_argument("--lengths", type=float, nargs="+", default=[2, 3, 5])
+    ap.add_argument("--calib-seeds", type=int, nargs="+", default=[0],
+                    help="calibration seeds for per-tensor conditions")
+    ap.add_argument("--length-matched-calib", action="store_true",
+                    help="per-tensor conditions: calibrate separately at each (length, padding) "
+                         "on calibration clips built the same way as the eval inputs")
+    ap.add_argument("--clip-stats", action="store_true",
+                    help="record per-item activation clipping stats for per-tensor conditions")
     ap.add_argument("--limit", type=int, default=None)
     ap.add_argument("--out", default=None)
     args = ap.parse_args()
@@ -148,58 +199,92 @@ def main():
     if out.exists():
         for line in open(out):
             r = json.loads(line)
-            done.add((r["condition"], r["source_clip"], r["length_sec"], r["padding"], r["position"]))
+            done.add((r["condition"], r.get("calib_seed"), r.get("calib_length"),
+                      r["source_clip"], r["length_sec"], r["padding"], r["position"]))
         print(f"resuming: {len(done)} rows already in {out}")
 
     device = "cuda" if torch.cuda.is_available() else "cpu"
     bg = load_bg_tracks()
-    calib = calibration_fbanks()
     clips = []
     for m in native:
         a, sr = sf.read(RAW / m["source_clip"], dtype="float32")
         clips.append((m, a, raw_fbank(a)))
 
-    # Build every input once; identical across conditions.
-    conds = [("native", None, None)] + [(L, p, pos) for L in lengths for p in PADDINGS for pos in POSITIONS]
+    # Build every input once; identical across conditions (and to step 1).
+    groups = [("native", None)] + [(L, p) for L in lengths for p in PADDINGS]
     inputs = {}
-    for L, pad, pos in conds:
-        for m, audio, fbn in clips:
-            if L == "native":
-                fb = pad_or_crop(fbn, NATIVE_FRAMES)
-            elif pad == "noise":
-                fb = raw_fbank(noise_waveform(audio, L, pos, bg, item_seed(m["source_clip"], L, pos)))
-            else:
-                fb = fbank_pad(fbn, frames_for_seconds(L), pos)
-            inputs[(m["source_clip"], L, pad, pos)] = fb
+    for L, pad in groups:
+        for pos in ([None] if L == "native" else POSITIONS):
+            for m, audio, fbn in clips:
+                if L == "native":
+                    fb = pad_or_crop(fbn, NATIVE_FRAMES)
+                elif pad == "noise":
+                    fb = raw_fbank(noise_waveform(audio, L, pos, bg, item_seed(m["source_clip"], L, pos)))
+                else:
+                    fb = fbank_pad(fbn, frames_for_seconds(L), pos)
+                inputs[(m["source_clip"], L, pad, pos)] = fb
     print(f"built {len(inputs)} inputs", flush=True)
+
+    # A "run" = one model instance with one calibration, evaluated on some groups.
+    runs = []
+    for cond in args.conditions:
+        per_tensor = CONDITIONS[cond][1].get("granularity") == "per_tensor"
+        for seed in (args.calib_seeds if per_tensor else [None]):
+            if per_tensor and args.length_matched_calib:
+                for L, pad in groups:
+                    runs.append((cond, seed, (L, pad), [(L, pad)]))
+            else:
+                runs.append((cond, seed, ("native", None) if per_tensor else None, groups))
 
     Model = ASTQ if args.model == "ast" else AuMQ
     with open(out, "a") as f:
-        for cond in args.conditions:
+        for cond, seed, cal, run_groups in runs:
+            calib_length = None if cal is None else ("native" if cal[0] == "native" else f"{cal[0]}_{cal[1]}")
+            todo = [(L, pad) for L, pad in run_groups
+                    if any((cond, seed, calib_length, m["source_clip"], L, pad, pos) not in done
+                           for m, _, _ in clips for pos in ([None] if L == "native" else POSITIONS))]
+            if not todo:
+                continue
             t_c = time.time()
+            calib = None
+            if cal is not None:
+                calib = (calibration_fbanks(seed) if cal[0] == "native"
+                         else calibration_fbanks(seed, cal[0], cal[1], bg))
             model = Model(device, cond, calib)
-            for L, pad, pos in conds:
-                t0, correct, n = time.time(), 0, 0
-                for m, _, _ in clips:
-                    key = (m["source_clip"], L, pad, pos)
-                    if (cond,) + key in done:
-                        continue
-                    pred = model.predict(inputs[key])
-                    ok = pred == m["word"]
-                    correct += ok
-                    n += 1
-                    f.write(json.dumps({
-                        "model": args.model, "condition": cond, "calib_seed": CALIB_SEED,
-                        "source_clip": m["source_clip"], "length_sec": L, "padding": pad,
-                        "position": pos, "true_word": m["word"], "pred_word": pred, "correct": bool(ok),
-                    }) + "\n")
-                    f.flush()
-                if n:
-                    print(f"{args.model} {cond} L={L} pad={pad} pos={pos} n={n} acc={correct / n:.4f} "
-                          f"({time.time() - t0:.1f}s)", flush=True)
+            record_clip = args.clip_stats and cal is not None
+            for L, pad in todo:
+                for pos in ([None] if L == "native" else POSITIONS):
+                    t0, correct, n = time.time(), 0, 0
+                    for m, _, _ in clips:
+                        key = (m["source_clip"], L, pad, pos)
+                        if (cond, seed, calib_length) + key in done:
+                            continue
+                        STATS = new_stats() if record_clip else None
+                        pred = model.predict(inputs[key])
+                        st, STATS = STATS, None
+                        ok = pred == m["word"]
+                        correct += ok
+                        n += 1
+                        row = {
+                            "model": args.model, "condition": cond, "calib_seed": seed,
+                            "calib_length": calib_length,
+                            "source_clip": m["source_clip"], "length_sec": L, "padding": pad,
+                            "position": pos, "true_word": m["word"], "pred_word": pred, "correct": bool(ok),
+                        }
+                        if st is not None:
+                            row.update({
+                                "clip_frac": st["clipped"] / max(st["n"], 1),
+                                "calls_clipping_frac": st["calls_clipping"] / max(st["calls"], 1),
+                                "max_ratio": st["max_ratio"], "n_quant_calls": st["calls"],
+                            })
+                        f.write(json.dumps(row) + "\n")
+                        f.flush()
+                    if n:
+                        print(f"{args.model} {cond} seed={seed} cal={calib_length} L={L} pad={pad} pos={pos} "
+                              f"n={n} acc={correct / n:.4f} ({time.time() - t0:.1f}s)", flush=True)
             del model
             torch.cuda.empty_cache()
-            print(f"=== {cond} done in {time.time() - t_c:.0f}s", flush=True)
+            print(f"=== {cond} seed={seed} cal={calib_length} done in {time.time() - t_c:.0f}s", flush=True)
     print(f"wrote {out}")
 
 

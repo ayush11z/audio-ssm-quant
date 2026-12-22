@@ -50,6 +50,8 @@ image = (
     .add_local_dir(LOCAL / "scripts", f"{REPO}/scripts", ignore=["__pycache__", "nautilus"])
     .add_local_file(LOCAL / "results" / "phase1_eval_manifest.json", f"{REPO}/results/phase1_eval_manifest.json")
     .add_local_file(LOCAL / "results" / "phase3_calibration_seed0.json", f"{REPO}/results/phase3_calibration_seed0.json")
+    .add_local_file(LOCAL / "results" / "phase3_calibration_seed1.json", f"{REPO}/results/phase3_calibration_seed1.json")
+    .add_local_file(LOCAL / "results" / "phase3_calibration_seed2.json", f"{REPO}/results/phase3_calibration_seed2.json")
 )
 
 
@@ -109,4 +111,26 @@ def quant_smoke():
 @app.local_entrypoint()
 def quant_length():
     calls = [eval_length_cliff.spawn(m, [], f"phase8_{m}_quant_length.jsonl", QUANT) for m in ("ast", "aum")]
+    print("return codes:", [c.get() for c in calls])
+
+
+# Step 3: per-tensor W8A8 only -- (a) calibration seeds 0/1/2 at native
+# length, (b) length-matched calibration (seed 0); both with clipping stats.
+CAL_RUNS = {
+    "seeds": ["--conditions", "w8a8_per_tensor", "--calib-seeds", "0", "1", "2", "--clip-stats"],
+    "lenmatched": ["--conditions", "w8a8_per_tensor", "--length-matched-calib", "--clip-stats"],
+}
+
+
+@app.local_entrypoint()
+def calib_smoke():
+    calls = [eval_length_cliff.spawn(m, a + ["--limit", "4", "--lengths", "2"], f"smoke_calib_{k}_{m}.jsonl", QUANT)
+             for m in ("ast", "aum") for k, a in CAL_RUNS.items()]
+    print("return codes:", [c.get() for c in calls])
+
+
+@app.local_entrypoint()
+def calib():
+    calls = [eval_length_cliff.spawn(m, a, f"phase8_{m}_calib_{k}.jsonl", QUANT)
+             for m in ("ast", "aum") for k, a in CAL_RUNS.items()]
     print("return codes:", [c.get() for c in calls])
