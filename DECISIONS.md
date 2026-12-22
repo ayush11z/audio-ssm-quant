@@ -2,6 +2,39 @@
 
 Every design choice and deviation from the project brief, with the reason. Newest entries at the top.
 
+## 2026-12-22 — Phase 8 step 2 DONE (Modal L4): H1 holds, but only for static per-tensor activation quantization
+
+`results/phase8_{aum,ast}_quant_length.jsonl` (13300 rows each: 5
+conditions x 140 clips x [native + 3 lengths x 2 paddings x 3
+positions]); analysis `scripts/phase8_analyze_quant_length.py` ->
+`results/phase8_quant_length_summary.json`. FP rows reproduce step 1's
+predictions exactly (checked on the smoke run: 0/56 mismatches).
+
+Pre-registered statistic, excess drop = (AuM FP − AuM Q) − (AST FP − AST Q),
+paddings and positions pooled, 95% CI over source clips:
+
+| condition | native | 2s | 3s | 5s |
+|---|---|---|---|---|
+| W8A16 | 0.0 | 0.0 | 0.0 | 0.0 [−.006,.006] |
+| W4A16 | +.007 [0,.021] | +.007 [−.005,.019] | −.002 [−.019,.014] | +.012 [−.008,.032] |
+| W8A8 per-token | +.007 [0,.021] | −.001 [−.006,.004] | −.014 [−.024,−.007] | −.002 [−.012,.007] |
+| W8A8 per-tensor | −.007 [−.036,.014] | **+.029 [.010,.048]** | **+.056 [.030,.083]** | +.014 [−.013,.043] |
+
+Readings:
+- Weight-only PTQ (8- and 4-bit) and dynamic per-token activation PTQ do
+  not hurt AuM more than AST at any length tested.
+- Static per-tensor W8A8, calibrated at native length (as in Phase 3),
+  costs AuM nothing at native but 2.9pp at 2s and 5.6pp at 3s (7.9pp at
+  3s/fbankpad alone) while AST is unaffected. Not significant at 5s, where
+  AuM's FP accuracy is already down to 27%.
+- Since dynamic per-token scaling removes the effect, the likely
+  mechanism is that AuM's activation ranges grow with length beyond what
+  native-length calibration covered (clipping), which AST's do not. Not
+  yet measured directly.
+- Caveats: one calibration seed (Phase 3 used 3); 12 condition x length
+  cells, the two significant ones are the same condition at adjacent
+  lengths, not scattered.
+
 ## 2026-12-22 — Phase 8 step 1 DONE (Modal L4): AuM's cliff is at 2–5s, and it is length, not noise
 
 `results/phase8_{aum,ast}_length_cliff_fp.jsonl`, 4340 rows each (140

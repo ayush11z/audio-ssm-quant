@@ -1,0 +1,966 @@
+{
+ "bootstrap_resamples": 10000,
+ "unit": "source clip (n=140)",
+ "rows": [
+  {
+   "length_sec": "native",
+   "padding": "None",
+   "condition": "w4a16",
+   "aum_fp": 0.9714,
+   "aum_q": 0.9643,
+   "ast_fp": 0.9929,
+   "ast_q": 0.9929,
+   "aum_drop": 0.0071,
+   "aum_drop_ci": [
+    0.0,
+    0.0214
+   ],
+   "ast_drop": 0.0,
+   "ast_drop_ci": [
+    0.0,
+    0.0
+   ],
+   "excess_drop": 0.0071,
+   "excess_drop_ci": [
+    0.0,
+    0.0214
+   ]
+  },
+  {
+   "length_sec": "native",
+   "padding": "None",
+   "condition": "w8a16",
+   "aum_fp": 0.9714,
+   "aum_q": 0.9714,
+   "ast_fp": 0.9929,
+   "ast_q": 0.9929,
+   "aum_drop": 0.0,
+   "aum_drop_ci": [
+    0.0,
+    0.0
+   ],
+   "ast_drop": 0.0,
+   "ast_drop_ci": [
+    0.0,
+    0.0
+   ],
+   "excess_drop": 0.0,
+   "excess_drop_ci": [
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "length_sec": "native",
+   "padding": "None",
+   "condition": "w8a8_per_tensor",
+   "aum_fp": 0.9714,
+   "aum_q": 0.9786,
+   "ast_fp": 0.9929,
+   "ast_q": 0.9929,
+   "aum_drop": -0.0071,
+   "aum_drop_ci": [
+    -0.0357,
+    0.0143
+   ],
+   "ast_drop": 0.0,
+   "ast_drop_ci": [
+    0.0,
+    0.0
+   ],
+   "excess_drop": -0.0071,
+   "excess_drop_ci": [
+    -0.0357,
+    0.0143
+   ]
+  },
+  {
+   "length_sec": "native",
+   "padding": "None",
+   "condition": "w8a8_per_token",
+   "aum_fp": 0.9714,
+   "aum_q": 0.9643,
+   "ast_fp": 0.9929,
+   "ast_q": 0.9929,
+   "aum_drop": 0.0071,
+   "aum_drop_ci": [
+    0.0,
+    0.0214
+   ],
+   "ast_drop": 0.0,
+   "ast_drop_ci": [
+    0.0,
+    0.0
+   ],
+   "excess_drop": 0.0071,
+   "excess_drop_ci": [
+    0.0,
+    0.0214
+   ]
+  },
+  {
+   "length_sec": "2",
+   "padding": "noise",
+   "condition": "w4a16",
+   "aum_fp": 0.8143,
+   "aum_q": 0.8048,
+   "ast_fp": 0.9786,
+   "ast_q": 0.9786,
+   "aum_drop": 0.0095,
+   "aum_drop_ci": [
+    -0.0119,
+    0.031
+   ],
+   "ast_drop": 0.0,
+   "ast_drop_ci": [
+    -0.0071,
+    0.0071
+   ],
+   "excess_drop": 0.0095,
+   "excess_drop_ci": [
+    -0.0119,
+    0.031
+   ]
+  },
+  {
+   "length_sec": "2",
+   "padding": "noise",
+   "condition": "w8a16",
+   "aum_fp": 0.8143,
+   "aum_q": 0.8143,
+   "ast_fp": 0.9786,
+   "ast_q": 0.9786,
+   "aum_drop": 0.0,
+   "aum_drop_ci": [
+    0.0,
+    0.0
+   ],
+   "ast_drop": 0.0,
+   "ast_drop_ci": [
+    0.0,
+    0.0
+   ],
+   "excess_drop": 0.0,
+   "excess_drop_ci": [
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "length_sec": "2",
+   "padding": "noise",
+   "condition": "w8a8_per_tensor",
+   "aum_fp": 0.8143,
+   "aum_q": 0.769,
+   "ast_fp": 0.9786,
+   "ast_q": 0.9762,
+   "aum_drop": 0.0452,
+   "aum_drop_ci": [
+    0.0167,
+    0.0762
+   ],
+   "ast_drop": 0.0024,
+   "ast_drop_ci": [
+    0.0,
+    0.0071
+   ],
+   "excess_drop": 0.0429,
+   "excess_drop_ci": [
+    0.0143,
+    0.0738
+   ]
+  },
+  {
+   "length_sec": "2",
+   "padding": "noise",
+   "condition": "w8a8_per_token",
+   "aum_fp": 0.8143,
+   "aum_q": 0.8167,
+   "ast_fp": 0.9786,
+   "ast_q": 0.9786,
+   "aum_drop": -0.0024,
+   "aum_drop_ci": [
+    -0.0119,
+    0.0071
+   ],
+   "ast_drop": 0.0,
+   "ast_drop_ci": [
+    0.0,
+    0.0
+   ],
+   "excess_drop": -0.0024,
+   "excess_drop_ci": [
+    -0.0119,
+    0.0071
+   ]
+  },
+  {
+   "length_sec": "2",
+   "padding": "fbankpad",
+   "condition": "w4a16",
+   "aum_fp": 0.8952,
+   "aum_q": 0.8905,
+   "ast_fp": 0.9786,
+   "ast_q": 0.9786,
+   "aum_drop": 0.0048,
+   "aum_drop_ci": [
+    -0.0048,
+    0.0143
+   ],
+   "ast_drop": 0.0,
+   "ast_drop_ci": [
+    -0.0071,
+    0.0071
+   ],
+   "excess_drop": 0.0048,
+   "excess_drop_ci": [
+    -0.0071,
+    0.0167
+   ]
+  },
+  {
+   "length_sec": "2",
+   "padding": "fbankpad",
+   "condition": "w8a16",
+   "aum_fp": 0.8952,
+   "aum_q": 0.8952,
+   "ast_fp": 0.9786,
+   "ast_q": 0.9786,
+   "aum_drop": 0.0,
+   "aum_drop_ci": [
+    0.0,
+    0.0
+   ],
+   "ast_drop": 0.0,
+   "ast_drop_ci": [
+    0.0,
+    0.0
+   ],
+   "excess_drop": 0.0,
+   "excess_drop_ci": [
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "length_sec": "2",
+   "padding": "fbankpad",
+   "condition": "w8a8_per_tensor",
+   "aum_fp": 0.8952,
+   "aum_q": 0.8833,
+   "ast_fp": 0.9786,
+   "ast_q": 0.981,
+   "aum_drop": 0.0119,
+   "aum_drop_ci": [
+    -0.0048,
+    0.0286
+   ],
+   "ast_drop": -0.0024,
+   "ast_drop_ci": [
+    -0.0071,
+    0.0
+   ],
+   "excess_drop": 0.0143,
+   "excess_drop_ci": [
+    -0.0024,
+    0.031
+   ]
+  },
+  {
+   "length_sec": "2",
+   "padding": "fbankpad",
+   "condition": "w8a8_per_token",
+   "aum_fp": 0.8952,
+   "aum_q": 0.8952,
+   "ast_fp": 0.9786,
+   "ast_q": 0.9786,
+   "aum_drop": 0.0,
+   "aum_drop_ci": [
+    0.0,
+    0.0
+   ],
+   "ast_drop": 0.0,
+   "ast_drop_ci": [
+    0.0,
+    0.0
+   ],
+   "excess_drop": 0.0,
+   "excess_drop_ci": [
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "length_sec": "2",
+   "padding": "noise+fbankpad",
+   "condition": "w4a16",
+   "aum_fp": 0.8548,
+   "aum_q": 0.8476,
+   "ast_fp": 0.9786,
+   "ast_q": 0.9786,
+   "aum_drop": 0.0071,
+   "aum_drop_ci": [
+    -0.0048,
+    0.019
+   ],
+   "ast_drop": 0.0,
+   "ast_drop_ci": [
+    -0.0048,
+    0.0048
+   ],
+   "excess_drop": 0.0071,
+   "excess_drop_ci": [
+    -0.0048,
+    0.019
+   ]
+  },
+  {
+   "length_sec": "2",
+   "padding": "noise+fbankpad",
+   "condition": "w8a16",
+   "aum_fp": 0.8548,
+   "aum_q": 0.8548,
+   "ast_fp": 0.9786,
+   "ast_q": 0.9786,
+   "aum_drop": 0.0,
+   "aum_drop_ci": [
+    0.0,
+    0.0
+   ],
+   "ast_drop": 0.0,
+   "ast_drop_ci": [
+    0.0,
+    0.0
+   ],
+   "excess_drop": 0.0,
+   "excess_drop_ci": [
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "length_sec": "2",
+   "padding": "noise+fbankpad",
+   "condition": "w8a8_per_tensor",
+   "aum_fp": 0.8548,
+   "aum_q": 0.8262,
+   "ast_fp": 0.9786,
+   "ast_q": 0.9786,
+   "aum_drop": 0.0286,
+   "aum_drop_ci": [
+    0.0095,
+    0.0488
+   ],
+   "ast_drop": 0.0,
+   "ast_drop_ci": [
+    -0.0036,
+    0.0036
+   ],
+   "excess_drop": 0.0286,
+   "excess_drop_ci": [
+    0.0095,
+    0.0476
+   ]
+  },
+  {
+   "length_sec": "2",
+   "padding": "noise+fbankpad",
+   "condition": "w8a8_per_token",
+   "aum_fp": 0.8548,
+   "aum_q": 0.856,
+   "ast_fp": 0.9786,
+   "ast_q": 0.9786,
+   "aum_drop": -0.0012,
+   "aum_drop_ci": [
+    -0.006,
+    0.0036
+   ],
+   "ast_drop": 0.0,
+   "ast_drop_ci": [
+    0.0,
+    0.0
+   ],
+   "excess_drop": -0.0012,
+   "excess_drop_ci": [
+    -0.006,
+    0.0036
+   ]
+  },
+  {
+   "length_sec": "3",
+   "padding": "noise",
+   "condition": "w4a16",
+   "aum_fp": 0.4952,
+   "aum_q": 0.4857,
+   "ast_fp": 0.9357,
+   "ast_q": 0.9286,
+   "aum_drop": 0.0095,
+   "aum_drop_ci": [
+    -0.0119,
+    0.0333
+   ],
+   "ast_drop": 0.0071,
+   "ast_drop_ci": [
+    -0.0024,
+    0.0167
+   ],
+   "excess_drop": 0.0024,
+   "excess_drop_ci": [
+    -0.0214,
+    0.0262
+   ]
+  },
+  {
+   "length_sec": "3",
+   "padding": "noise",
+   "condition": "w8a16",
+   "aum_fp": 0.4952,
+   "aum_q": 0.4952,
+   "ast_fp": 0.9357,
+   "ast_q": 0.9357,
+   "aum_drop": 0.0,
+   "aum_drop_ci": [
+    0.0,
+    0.0
+   ],
+   "ast_drop": 0.0,
+   "ast_drop_ci": [
+    0.0,
+    0.0
+   ],
+   "excess_drop": 0.0,
+   "excess_drop_ci": [
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "length_sec": "3",
+   "padding": "noise",
+   "condition": "w8a8_per_tensor",
+   "aum_fp": 0.4952,
+   "aum_q": 0.4548,
+   "ast_fp": 0.9357,
+   "ast_q": 0.9381,
+   "aum_drop": 0.0405,
+   "aum_drop_ci": [
+    0.0048,
+    0.0786
+   ],
+   "ast_drop": -0.0024,
+   "ast_drop_ci": [
+    -0.0143,
+    0.0071
+   ],
+   "excess_drop": 0.0429,
+   "excess_drop_ci": [
+    0.0071,
+    0.0786
+   ]
+  },
+  {
+   "length_sec": "3",
+   "padding": "noise",
+   "condition": "w8a8_per_token",
+   "aum_fp": 0.4952,
+   "aum_q": 0.5071,
+   "ast_fp": 0.9357,
+   "ast_q": 0.931,
+   "aum_drop": -0.0119,
+   "aum_drop_ci": [
+    -0.0238,
+    -0.0024
+   ],
+   "ast_drop": 0.0048,
+   "ast_drop_ci": [
+    0.0,
+    0.0119
+   ],
+   "excess_drop": -0.0167,
+   "excess_drop_ci": [
+    -0.0286,
+    -0.0071
+   ]
+  },
+  {
+   "length_sec": "3",
+   "padding": "fbankpad",
+   "condition": "w4a16",
+   "aum_fp": 0.7762,
+   "aum_q": 0.7786,
+   "ast_fp": 0.9476,
+   "ast_q": 0.9429,
+   "aum_drop": -0.0024,
+   "aum_drop_ci": [
+    -0.0214,
+    0.0167
+   ],
+   "ast_drop": 0.0048,
+   "ast_drop_ci": [
+    -0.0048,
+    0.0143
+   ],
+   "excess_drop": -0.0071,
+   "excess_drop_ci": [
+    -0.0262,
+    0.0119
+   ]
+  },
+  {
+   "length_sec": "3",
+   "padding": "fbankpad",
+   "condition": "w8a16",
+   "aum_fp": 0.7762,
+   "aum_q": 0.7762,
+   "ast_fp": 0.9476,
+   "ast_q": 0.9476,
+   "aum_drop": 0.0,
+   "aum_drop_ci": [
+    0.0,
+    0.0
+   ],
+   "ast_drop": 0.0,
+   "ast_drop_ci": [
+    0.0,
+    0.0
+   ],
+   "excess_drop": 0.0,
+   "excess_drop_ci": [
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "length_sec": "3",
+   "padding": "fbankpad",
+   "condition": "w8a8_per_tensor",
+   "aum_fp": 0.7762,
+   "aum_q": 0.6976,
+   "ast_fp": 0.9476,
+   "ast_q": 0.9381,
+   "aum_drop": 0.0786,
+   "aum_drop_ci": [
+    0.0452,
+    0.1119
+   ],
+   "ast_drop": 0.0095,
+   "ast_drop_ci": [
+    0.0024,
+    0.019
+   ],
+   "excess_drop": 0.069,
+   "excess_drop_ci": [
+    0.0357,
+    0.1048
+   ]
+  },
+  {
+   "length_sec": "3",
+   "padding": "fbankpad",
+   "condition": "w8a8_per_token",
+   "aum_fp": 0.7762,
+   "aum_q": 0.7857,
+   "ast_fp": 0.9476,
+   "ast_q": 0.9452,
+   "aum_drop": -0.0095,
+   "aum_drop_ci": [
+    -0.019,
+    -0.0024
+   ],
+   "ast_drop": 0.0024,
+   "ast_drop_ci": [
+    0.0,
+    0.0071
+   ],
+   "excess_drop": -0.0119,
+   "excess_drop_ci": [
+    -0.0238,
+    -0.0024
+   ]
+  },
+  {
+   "length_sec": "3",
+   "padding": "noise+fbankpad",
+   "condition": "w4a16",
+   "aum_fp": 0.6357,
+   "aum_q": 0.6321,
+   "ast_fp": 0.9417,
+   "ast_q": 0.9357,
+   "aum_drop": 0.0036,
+   "aum_drop_ci": [
+    -0.0107,
+    0.0179
+   ],
+   "ast_drop": 0.006,
+   "ast_drop_ci": [
+    -0.0012,
+    0.0143
+   ],
+   "excess_drop": -0.0024,
+   "excess_drop_ci": [
+    -0.019,
+    0.0143
+   ]
+  },
+  {
+   "length_sec": "3",
+   "padding": "noise+fbankpad",
+   "condition": "w8a16",
+   "aum_fp": 0.6357,
+   "aum_q": 0.6357,
+   "ast_fp": 0.9417,
+   "ast_q": 0.9417,
+   "aum_drop": 0.0,
+   "aum_drop_ci": [
+    0.0,
+    0.0
+   ],
+   "ast_drop": 0.0,
+   "ast_drop_ci": [
+    0.0,
+    0.0
+   ],
+   "excess_drop": 0.0,
+   "excess_drop_ci": [
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "length_sec": "3",
+   "padding": "noise+fbankpad",
+   "condition": "w8a8_per_tensor",
+   "aum_fp": 0.6357,
+   "aum_q": 0.5762,
+   "ast_fp": 0.9417,
+   "ast_q": 0.9381,
+   "aum_drop": 0.0595,
+   "aum_drop_ci": [
+    0.0333,
+    0.0857
+   ],
+   "ast_drop": 0.0036,
+   "ast_drop_ci": [
+    -0.0036,
+    0.0107
+   ],
+   "excess_drop": 0.056,
+   "excess_drop_ci": [
+    0.0298,
+    0.0833
+   ]
+  },
+  {
+   "length_sec": "3",
+   "padding": "noise+fbankpad",
+   "condition": "w8a8_per_token",
+   "aum_fp": 0.6357,
+   "aum_q": 0.6464,
+   "ast_fp": 0.9417,
+   "ast_q": 0.9381,
+   "aum_drop": -0.0107,
+   "aum_drop_ci": [
+    -0.019,
+    -0.0036
+   ],
+   "ast_drop": 0.0036,
+   "ast_drop_ci": [
+    0.0,
+    0.0083
+   ],
+   "excess_drop": -0.0143,
+   "excess_drop_ci": [
+    -0.0238,
+    -0.0071
+   ]
+  },
+  {
+   "length_sec": "5",
+   "padding": "noise",
+   "condition": "w4a16",
+   "aum_fp": 0.2048,
+   "aum_q": 0.1976,
+   "ast_fp": 0.8714,
+   "ast_q": 0.8619,
+   "aum_drop": 0.0071,
+   "aum_drop_ci": [
+    -0.0119,
+    0.0262
+   ],
+   "ast_drop": 0.0095,
+   "ast_drop_ci": [
+    -0.0095,
+    0.0286
+   ],
+   "excess_drop": -0.0024,
+   "excess_drop_ci": [
+    -0.031,
+    0.0262
+   ]
+  },
+  {
+   "length_sec": "5",
+   "padding": "noise",
+   "condition": "w8a16",
+   "aum_fp": 0.2048,
+   "aum_q": 0.2,
+   "ast_fp": 0.8714,
+   "ast_q": 0.869,
+   "aum_drop": 0.0048,
+   "aum_drop_ci": [
+    0.0,
+    0.0119
+   ],
+   "ast_drop": 0.0024,
+   "ast_drop_ci": [
+    0.0,
+    0.0071
+   ],
+   "excess_drop": 0.0024,
+   "excess_drop_ci": [
+    -0.0048,
+    0.0119
+   ]
+  },
+  {
+   "length_sec": "5",
+   "padding": "noise",
+   "condition": "w8a8_per_tensor",
+   "aum_fp": 0.2048,
+   "aum_q": 0.2048,
+   "ast_fp": 0.8714,
+   "ast_q": 0.869,
+   "aum_drop": 0.0,
+   "aum_drop_ci": [
+    -0.0286,
+    0.0286
+   ],
+   "ast_drop": 0.0024,
+   "ast_drop_ci": [
+    -0.0143,
+    0.0167
+   ],
+   "excess_drop": -0.0024,
+   "excess_drop_ci": [
+    -0.0333,
+    0.031
+   ]
+  },
+  {
+   "length_sec": "5",
+   "padding": "noise",
+   "condition": "w8a8_per_token",
+   "aum_fp": 0.2048,
+   "aum_q": 0.2048,
+   "ast_fp": 0.8714,
+   "ast_q": 0.8667,
+   "aum_drop": -0.0,
+   "aum_drop_ci": [
+    -0.0095,
+    0.0095
+   ],
+   "ast_drop": 0.0048,
+   "ast_drop_ci": [
+    -0.0048,
+    0.0143
+   ],
+   "excess_drop": -0.0048,
+   "excess_drop_ci": [
+    -0.019,
+    0.0095
+   ]
+  },
+  {
+   "length_sec": "5",
+   "padding": "fbankpad",
+   "condition": "w4a16",
+   "aum_fp": 0.3405,
+   "aum_q": 0.3095,
+   "ast_fp": 0.881,
+   "ast_q": 0.8762,
+   "aum_drop": 0.031,
+   "aum_drop_ci": [
+    0.0071,
+    0.0571
+   ],
+   "ast_drop": 0.0048,
+   "ast_drop_ci": [
+    -0.0095,
+    0.019
+   ],
+   "excess_drop": 0.0262,
+   "excess_drop_ci": [
+    -0.0024,
+    0.0548
+   ]
+  },
+  {
+   "length_sec": "5",
+   "padding": "fbankpad",
+   "condition": "w8a16",
+   "aum_fp": 0.3405,
+   "aum_q": 0.3452,
+   "ast_fp": 0.881,
+   "ast_q": 0.8833,
+   "aum_drop": -0.0048,
+   "aum_drop_ci": [
+    -0.0119,
+    0.0
+   ],
+   "ast_drop": -0.0024,
+   "ast_drop_ci": [
+    -0.0071,
+    0.0
+   ],
+   "excess_drop": -0.0024,
+   "excess_drop_ci": [
+    -0.0095,
+    0.0048
+   ]
+  },
+  {
+   "length_sec": "5",
+   "padding": "fbankpad",
+   "condition": "w8a8_per_tensor",
+   "aum_fp": 0.3405,
+   "aum_q": 0.3024,
+   "ast_fp": 0.881,
+   "ast_q": 0.8738,
+   "aum_drop": 0.0381,
+   "aum_drop_ci": [
+    -0.0024,
+    0.0762
+   ],
+   "ast_drop": 0.0071,
+   "ast_drop_ci": [
+    -0.0071,
+    0.0214
+   ],
+   "excess_drop": 0.031,
+   "excess_drop_ci": [
+    -0.0119,
+    0.0738
+   ]
+  },
+  {
+   "length_sec": "5",
+   "padding": "fbankpad",
+   "condition": "w8a8_per_token",
+   "aum_fp": 0.3405,
+   "aum_q": 0.3429,
+   "ast_fp": 0.881,
+   "ast_q": 0.8833,
+   "aum_drop": -0.0024,
+   "aum_drop_ci": [
+    -0.0143,
+    0.0095
+   ],
+   "ast_drop": -0.0024,
+   "ast_drop_ci": [
+    -0.0119,
+    0.0048
+   ],
+   "excess_drop": 0.0,
+   "excess_drop_ci": [
+    -0.0143,
+    0.0143
+   ]
+  },
+  {
+   "length_sec": "5",
+   "padding": "noise+fbankpad",
+   "condition": "w4a16",
+   "aum_fp": 0.2726,
+   "aum_q": 0.2536,
+   "ast_fp": 0.8762,
+   "ast_q": 0.869,
+   "aum_drop": 0.019,
+   "aum_drop_ci": [
+    0.0048,
+    0.0345
+   ],
+   "ast_drop": 0.0071,
+   "ast_drop_ci": [
+    -0.0071,
+    0.0202
+   ],
+   "excess_drop": 0.0119,
+   "excess_drop_ci": [
+    -0.0083,
+    0.0321
+   ]
+  },
+  {
+   "length_sec": "5",
+   "padding": "noise+fbankpad",
+   "condition": "w8a16",
+   "aum_fp": 0.2726,
+   "aum_q": 0.2726,
+   "ast_fp": 0.8762,
+   "ast_q": 0.8762,
+   "aum_drop": -0.0,
+   "aum_drop_ci": [
+    -0.0048,
+    0.0048
+   ],
+   "ast_drop": -0.0,
+   "ast_drop_ci": [
+    -0.0036,
+    0.0036
+   ],
+   "excess_drop": 0.0,
+   "excess_drop_ci": [
+    -0.006,
+    0.006
+   ]
+  },
+  {
+   "length_sec": "5",
+   "padding": "noise+fbankpad",
+   "condition": "w8a8_per_tensor",
+   "aum_fp": 0.2726,
+   "aum_q": 0.2536,
+   "ast_fp": 0.8762,
+   "ast_q": 0.8714,
+   "aum_drop": 0.019,
+   "aum_drop_ci": [
+    -0.006,
+    0.044
+   ],
+   "ast_drop": 0.0048,
+   "ast_drop_ci": [
+    -0.0071,
+    0.0167
+   ],
+   "excess_drop": 0.0143,
+   "excess_drop_ci": [
+    -0.0131,
+    0.0429
+   ]
+  },
+  {
+   "length_sec": "5",
+   "padding": "noise+fbankpad",
+   "condition": "w8a8_per_token",
+   "aum_fp": 0.2726,
+   "aum_q": 0.2738,
+   "ast_fp": 0.8762,
+   "ast_q": 0.875,
+   "aum_drop": -0.0012,
+   "aum_drop_ci": [
+    -0.0095,
+    0.0071
+   ],
+   "ast_drop": 0.0012,
+   "ast_drop_ci": [
+    -0.006,
+    0.0083
+   ],
+   "excess_drop": -0.0024,
+   "excess_drop_ci": [
+    -0.0119,
+    0.0071
+   ]
+  }
+ ]
+}
