@@ -1,0 +1,92 @@
+"""Modal app for Phase 8 (see DECISIONS.md 2026-12-21).
+
+Reuses Phase 4's proven image recipe and data volume (checkpoint + Speech
+Commands archive are already on it from Phase 4's setup_data). Unlike
+Phase 4, this repo's own src/ and scripts/ are mounted from the local
+checkout at run time (add_local_dir), so a run always uses the code on
+disk here -- no REPO_COMMIT pin to forget to bump.
+
+Usage (from the repo root):
+    modal run scripts/modal_phase8_app.py::smoke         # 4 clips, 2s, both models
+    modal run scripts/modal_phase8_app.py::length_cliff  # full experiment 1, both models in parallel
+    modal volume get audio-ssm-quant-data results_phase8/ results/
+"""
+from pathlib import Path
+
+import modal
+
+LOCAL = Path(__file__).resolve().parent.parent
+app = modal.App("audio-ssm-quant-phase8")
+volume = modal.Volume.from_name("audio-ssm-quant-data")
+VOL = "/vol"
+REPO = "/root/audio-ssm-quant"
+GPU = "L4"
+BASE_COMMIT = "f8b9be5"  # only used for the image's base checkout; src/scripts are overlaid from local
+
+image = (
+    modal.Image.from_registry("nvidia/cuda:11.8.0-devel-ubuntu22.04", add_python="3.10")
+    .apt_install("git", "wget")
+    .pip_install("setuptools==69.5.1", "wheel", "ninja", "packaging", "gdown", "soundfile")
+    .pip_install("torch==2.1.1", "torchvision==0.16.1", "torchaudio==2.1.1",
+                 index_url="https://download.pytorch.org/whl/cu118")
+    .run_commands("pip install -v causal_conv1d==1.1.3.post1 --no-build-isolation",
+                  "pip install -v mamba_ssm==1.1.3.post1 --no-build-isolation", gpu=GPU)
+    .run_commands(
+        f"git clone -q https://github.com/ayush11z/audio-ssm-quant.git {REPO} && "
+        f"cd {REPO} && git checkout -q {BASE_COMMIT}",
+        f"cd {REPO} && mkdir -p third_party && "
+        f"git clone -q https://github.com/mhamzaerol/Audio-Mamba-AuM.git third_party/Audio-Mamba-AuM",
+    )
+    # AuM's requirements.txt must install before anything imports mamba_ssm (DECISIONS.md).
+    .run_commands(f"pip install -r {REPO}/third_party/Audio-Mamba-AuM/requirements.txt")
+    .run_commands(
+        "SITE=$(python3 -c 'import mamba_ssm, os; print(os.path.dirname(mamba_ssm.__file__))') && "
+        f"cp -r {REPO}/third_party/Audio-Mamba-AuM/vim-mamba_ssm/mamba_ssm/* $SITE/"
+    )
+    .run_commands(f"cd {REPO} && pip install -e .")
+    .add_local_dir(LOCAL / "src", f"{REPO}/src")
+    .add_local_dir(LOCAL / "scripts", f"{REPO}/scripts", ignore=["__pycache__", "nautilus"])
+    .add_local_file(LOCAL / "results" / "phase1_eval_manifest.json", f"{REPO}/results/phase1_eval_manifest.json")
+)
+
+
+def _stage():
+    import os
+    import subprocess
+    import time
+    t0 = time.time()
+    ckpt_dir = f"{REPO}/third_party/Audio-Mamba-AuM/exps/speechcommands/models"
+    os.makedirs(ckpt_dir, exist_ok=True)
+    subprocess.run(["cp", f"{VOL}/checkpoint/aum-base_audioset-spc_v2.pth", ckpt_dir], check=True)
+    raw = f"{REPO}/data/raw/SpeechCommands/speech_commands_v0.02"
+    os.makedirs(raw, exist_ok=True)
+    subprocess.run(["tar", "-xzf", f"{VOL}/raw/speech_commands_v0.02.tar.gz", "-C", raw], check=True)
+    print(f"[stage] checkpoint + raw data in {time.time() - t0:.1f}s", flush=True)
+
+
+@app.function(image=image, volumes={VOL: volume}, gpu=GPU, timeout=4 * 3600)
+def eval_length_cliff(model: str, extra_args: list[str], out_name: str) -> int:
+    import os
+    import subprocess
+    _stage()
+    os.makedirs(f"{VOL}/results_phase8", exist_ok=True)
+    out = f"{VOL}/results_phase8/{out_name}"
+    try:
+        r = subprocess.run(["python3", "-u", f"{REPO}/scripts/phase8_length_cliff_eval.py",
+                            "--model", model, "--out", out, *extra_args], cwd=REPO)
+    finally:
+        volume.commit()
+    return r.returncode
+
+
+@app.local_entrypoint()
+def smoke():
+    calls = [eval_length_cliff.spawn(m, ["--limit", "4", "--lengths", "2"], f"smoke_{m}.jsonl")
+             for m in ("ast", "aum")]
+    print("return codes:", [c.get() for c in calls])
+
+
+@app.local_entrypoint()
+def length_cliff():
+    calls = [eval_length_cliff.spawn(m, [], f"phase8_{m}_length_cliff_fp.jsonl") for m in ("ast", "aum")]
+    print("return codes:", [c.get() for c in calls])

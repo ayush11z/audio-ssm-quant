@@ -2,6 +2,37 @@
 
 Every design choice and deviation from the project brief, with the reason. Newest entries at the top.
 
+## 2026-12-22 — Phase 8 step 1 DONE (Modal L4): AuM's cliff is at 2–5s, and it is length, not noise
+
+`results/phase8_{aum,ast}_length_cliff_fp.jsonl`, 4340 rows each (140
+clips x [native + 5 lengths x 2 paddings x 3 positions]), full precision.
+Accuracy pooled over positions, 95% CI from a bootstrap over the 140
+source clips:
+
+| length | AuM fbankpad | AuM noise | AST fbankpad | AST noise |
+|---|---|---|---|---|
+| native | .971 [.943,.993] | – | .993 [.979,1.0] | – |
+| 2s | .895 [.855,.933] | .814 [.764,.862] | .979 | .979 |
+| 3s | .776 [.721,.829] | .495 [.433,.555] | .948 | .936 |
+| 5s | .340 [.286,.400] | .205 [.162,.250] | .881 | .871 |
+| 10s | .100 [.064,.140] | .090 [.062,.121] | .762 | .729 |
+| 20s | .057 [.026,.093] | .086 [.057,.119] | .669 | .560 |
+
+Readings:
+- AuM collapses between 2s and 10s **even with training-style zero
+  padding**, i.e. with no new acoustic content at all. So the collapse is
+  a length effect, not a noise effect. Noise makes it worse at 2–5s
+  (3s: −28pp vs fbankpad) and stops mattering once both are near the floor.
+- AST barely notices the padding type until 20s and keeps 76% at 10s.
+- Consistency check: AuM 20s/noise = 8.6% here vs 8.9% in Phase 1's
+  independent 3pc run.
+- Still confounded: "length" here = longer sequence AND FlexiPosEmbed
+  resampling AuM's 8 time positions to 12/18/31/62/125. AST also resamples
+  (bicubic) and survives, but this run cannot separate the two for AuM.
+
+Per the pre-registered rule, step 2 (quantization vs length) runs at the
+lengths where AuM is clearly above chance: 2, 3, 5s.
+
 ## 2026-12-21 — Phase 8 planned: find AuM's length cliff and its cause; test whether h/Δ fragility is a quantizer artifact
 
 Pre-submission review of the Phase 7 draft found claims the data does not
