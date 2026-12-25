@@ -52,6 +52,7 @@ image = (
     .add_local_file(LOCAL / "results" / "phase3_calibration_seed0.json", f"{REPO}/results/phase3_calibration_seed0.json")
     .add_local_file(LOCAL / "results" / "phase3_calibration_seed1.json", f"{REPO}/results/phase3_calibration_seed1.json")
     .add_local_file(LOCAL / "results" / "phase3_calibration_seed2.json", f"{REPO}/results/phase3_calibration_seed2.json")
+    .add_local_file(LOCAL / "results" / "phase8_confirm_manifest.json", f"{REPO}/results/phase8_confirm_manifest.json")
 )
 
 
@@ -69,17 +70,21 @@ def _stage():
     print(f"[stage] checkpoint + raw data in {time.time() - t0:.1f}s", flush=True)
 
 
-@app.function(image=image, volumes={VOL: volume}, gpu=GPU, timeout=4 * 3600)
+@app.function(image=image, volumes={VOL: volume}, gpu=GPU, timeout=4 * 3600, memory=16384)
 def eval_length_cliff(model: str, extra_args: list[str], out_name: str,
-                      script: str = "phase8_length_cliff_eval.py") -> int:
+                      script: str = "phase8_length_cliff_eval.py", fresh: bool = False) -> int:
     import os
     import subprocess
     _stage()
     os.makedirs(f"{VOL}/results_phase8", exist_ok=True)
     out = f"{VOL}/results_phase8/{out_name}"
+    if fresh and os.path.exists(out):
+        os.remove(out)  # the eval scripts resume from an existing file; smoke runs must not
     try:
+        # Cross-process reproducibility fix (DECISIONS.md 2026-12-23); on for every run from step 4.
+        env = {**os.environ, "PHASE8_DETERMINISTIC": "1", "PYTHONHASHSEED": "0"}
         r = subprocess.run(["python3", "-u", f"{REPO}/scripts/{script}",
-                            "--model", model, "--out", out, *extra_args], cwd=REPO)
+                            "--model", model, "--out", out, *extra_args], cwd=REPO, env=env)
     finally:
         volume.commit()
     return r.returncode
@@ -185,3 +190,65 @@ def determinism_check2() -> str:
 @app.local_entrypoint()
 def determinism2():
     print(determinism_check2.remote())
+
+
+# Step 4: pre-registered confirmation on 700 fresh clips (DECISIONS.md 2026-12-25).
+# One container per (model, condition[, seed]) so they run in parallel.
+CONFIRM = ["--manifest", "results/phase8_confirm_manifest.json", "--lengths", "2", "3", "5"]
+PT = "w8a8_per_tensor"
+SLOTS = ("in_proj", "x_proj", "dt_proj", "out_proj", "head")
+CONFIRM_JOBS = (
+    [(m, f"{m}_{c}", ["--conditions", c]) for m in ("ast", "aum") for c in ("fp", "w8a16")]
+    + [(m, f"{m}_pt_s{s}", ["--conditions", PT, "--calib-seeds", str(s), "--clip-stats"])
+       for m in ("ast", "aum") for s in (0, 1, 2)]
+    + [(m, f"{m}_dyn", ["--conditions", f"{PT}_dynamic", "--clip-stats"]) for m in ("ast", "aum")]
+    + [("aum", f"aum_only_{sl}", ["--conditions", f"{PT}_only_{sl}", "--calib-seeds", "0", "--clip-stats"])
+       for sl in SLOTS]
+    + [("aum", f"aum_without_{sl}", ["--conditions", f"{PT}_without_{sl}", "--calib-seeds", "0", "--clip-stats"])
+       for sl in SLOTS]
+)
+
+
+@app.local_entrypoint()
+def confirm_smoke():
+    # 4 fresh clips, 3s only, every job's condition, separate files.
+    calls = [eval_length_cliff.spawn(m, CONFIRM[:2] + a + ["--limit", "4", "--lengths", "3"],
+                                     f"smoke_confirm_{k}.jsonl", QUANT, fresh=True) for m, k, a in CONFIRM_JOBS]
+    # Regression: the step-4 instrumentation must leave the old path unchanged.
+    # Old 140 clips, 3s, seed 0, deterministic -> diff against det_d1.jsonl.
+    calls.append(eval_length_cliff.spawn(
+        "aum", ["--conditions", PT, "--lengths", "3", "--calib-seeds", "0"],
+        "regress_det_d1.jsonl", QUANT, fresh=True))
+    print("return codes:", [c.get() for c in calls])
+
+
+@app.local_entrypoint()
+def confirm():
+    calls = [eval_length_cliff.spawn(m, CONFIRM + a, f"phase8_confirm_{k}.jsonl", QUANT) for m, k, a in CONFIRM_JOBS]
+    print("return codes:", [c.get() for c in calls])
+
+
+@app.function(image=image, volumes={VOL: volume}, gpu=GPU, timeout=3600, memory=16384)
+def regress_check() -> str:
+    """Old (8002abd) vs new eval script, same container, deterministic, AuM
+    per-tensor seed 0 at 3s on the 140 clips. old==new isolates the step-4
+    instrumentation; both vs det_d1 measures cross-container drift."""
+    import os
+    import subprocess
+    _stage()
+    env = {**os.environ, "PHASE8_DETERMINISTIC": "1", "PYTHONHASHSEED": "0"}
+    for script, out in (("_regress_old_quant_eval.py", "regress_old.jsonl"), (QUANT, "regress_new.jsonl")):
+        p = f"{VOL}/results_phase8/{out}"
+        if os.path.exists(p):
+            os.remove(p)
+        subprocess.run(["python3", "-u", f"{REPO}/scripts/{script}", "--model", "aum", "--conditions",
+                        "w8a8_per_tensor", "--lengths", "3", "--calib-seeds", "0", "--out", p],
+                       cwd=REPO, check=True, env=env)
+    subprocess.run(["nvidia-smi", "--query-gpu=name,driver_version", "--format=csv"])
+    volume.commit()
+    return "ok"
+
+
+@app.local_entrypoint()
+def regress():
+    print(regress_check.remote())

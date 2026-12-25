@@ -1,0 +1,4207 @@
+{
+ "seed": 8,
+ "per_class": 20,
+ "excludes": "results/phase1_eval_manifest.json",
+ "data": [
+  {
+   "source_clip": "go/5828dfa2_nohash_0.wav",
+   "word": "go",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "three/a4383927_nohash_1.wav",
+   "word": "three",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "forward/964c7c9e_nohash_0.wav",
+   "word": "forward",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "sheila/44260689_nohash_0.wav",
+   "word": "sheila",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "stop/aa80f517_nohash_1.wav",
+   "word": "stop",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "cat/bfd26d6b_nohash_0.wav",
+   "word": "cat",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "learn/0cb74144_nohash_3.wav",
+   "word": "learn",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "up/fb7eb481_nohash_0.wav",
+   "word": "up",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "house/c0e0f834_nohash_0.wav",
+   "word": "house",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "one/ffa76c4a_nohash_0.wav",
+   "word": "one",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "four/0cb74144_nohash_1.wav",
+   "word": "four",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "left/85d2ac4b_nohash_1.wav",
+   "word": "left",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "backward/a7216980_nohash_4.wav",
+   "word": "backward",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "house/692a88e6_nohash_0.wav",
+   "word": "house",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "bed/68dd409e_nohash_0.wav",
+   "word": "bed",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "five/c9b5ff26_nohash_1.wav",
+   "word": "five",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "stop/6f689791_nohash_0.wav",
+   "word": "stop",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "on/1f653d27_nohash_1.wav",
+   "word": "on",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "sheila/adebe223_nohash_0.wav",
+   "word": "sheila",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "off/563aa4e6_nohash_1.wav",
+   "word": "off",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "three/9a69672b_nohash_1.wav",
+   "word": "three",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "eight/d5b963aa_nohash_2.wav",
+   "word": "eight",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "on/ea356919_nohash_0.wav",
+   "word": "on",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "five/893705bb_nohash_8.wav",
+   "word": "five",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "right/18f8afd5_nohash_0.wav",
+   "word": "right",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "cat/bb05582b_nohash_0.wav",
+   "word": "cat",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "learn/63f7a489_nohash_3.wav",
+   "word": "learn",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "wow/893705bb_nohash_0.wav",
+   "word": "wow",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "follow/d962e5ac_nohash_1.wav",
+   "word": "follow",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "down/a7216980_nohash_3.wav",
+   "word": "down",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "wow/47d01978_nohash_1.wav",
+   "word": "wow",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "three/0cb74144_nohash_3.wav",
+   "word": "three",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "yes/4845bb10_nohash_1.wav",
+   "word": "yes",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "marvin/964e8cfd_nohash_0.wav",
+   "word": "marvin",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "left/3efef882_nohash_2.wav",
+   "word": "left",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "zero/4fd1443e_nohash_2.wav",
+   "word": "zero",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "three/cd85758f_nohash_4.wav",
+   "word": "three",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "zero/4a0e2c16_nohash_0.wav",
+   "word": "zero",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "three/0c40e715_nohash_0.wav",
+   "word": "three",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "seven/e0c782d5_nohash_0.wav",
+   "word": "seven",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "right/68dd409e_nohash_0.wav",
+   "word": "right",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "dog/af130f12_nohash_0.wav",
+   "word": "dog",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "visual/220ee1ef_nohash_0.wav",
+   "word": "visual",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "bird/fb7eb481_nohash_0.wav",
+   "word": "bird",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "four/0cb74144_nohash_4.wav",
+   "word": "four",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "visual/c9b5ff26_nohash_2.wav",
+   "word": "visual",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "right/1f653d27_nohash_0.wav",
+   "word": "right",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "no/9a69672b_nohash_4.wav",
+   "word": "no",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "down/94de6a6a_nohash_2.wav",
+   "word": "down",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "follow/e0c782d5_nohash_0.wav",
+   "word": "follow",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "on/5e3dde6b_nohash_2.wav",
+   "word": "on",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "six/a80f9f53_nohash_0.wav",
+   "word": "six",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "one/3d86b69a_nohash_4.wav",
+   "word": "one",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "wow/7add4c5f_nohash_2.wav",
+   "word": "wow",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "forward/e49428d9_nohash_1.wav",
+   "word": "forward",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "two/b49caed3_nohash_1.wav",
+   "word": "two",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "dog/8769c34c_nohash_0.wav",
+   "word": "dog",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "cat/8fe52b97_nohash_0.wav",
+   "word": "cat",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "six/4c841771_nohash_1.wav",
+   "word": "six",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "forward/ca4d5368_nohash_0.wav",
+   "word": "forward",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "visual/5170b77f_nohash_1.wav",
+   "word": "visual",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "six/c9e251d2_nohash_0.wav",
+   "word": "six",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "nine/44715c1c_nohash_0.wav",
+   "word": "nine",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "left/3b4f8f24_nohash_2.wav",
+   "word": "left",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "nine/bed06fac_nohash_1.wav",
+   "word": "nine",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "two/37dca74f_nohash_2.wav",
+   "word": "two",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "one/964e8cfd_nohash_0.wav",
+   "word": "one",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "two/50033893_nohash_1.wav",
+   "word": "two",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "up/4fd1443e_nohash_1.wav",
+   "word": "up",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "four/a6f2fd71_nohash_3.wav",
+   "word": "four",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "up/e5e54cee_nohash_0.wav",
+   "word": "up",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "down/b97c9f77_nohash_1.wav",
+   "word": "down",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "bird/0c40e715_nohash_0.wav",
+   "word": "bird",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "go/a60a09cf_nohash_0.wav",
+   "word": "go",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "off/5ff3f9a1_nohash_0.wav",
+   "word": "off",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "learn/a7216980_nohash_0.wav",
+   "word": "learn",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "wow/d0faf7e4_nohash_0.wav",
+   "word": "wow",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "no/4c6167ca_nohash_4.wav",
+   "word": "no",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "right/03401e93_nohash_1.wav",
+   "word": "right",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "dog/a9f54d8d_nohash_0.wav",
+   "word": "dog",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "two/5c8af87a_nohash_1.wav",
+   "word": "two",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "yes/bfd26d6b_nohash_4.wav",
+   "word": "yes",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "cat/95ba4996_nohash_1.wav",
+   "word": "cat",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "off/beb458a4_nohash_1.wav",
+   "word": "off",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "stop/6f689791_nohash_1.wav",
+   "word": "stop",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "bed/63f7a489_nohash_0.wav",
+   "word": "bed",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "three/b83c1acf_nohash_2.wav",
+   "word": "three",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "go/aef8dcf5_nohash_0.wav",
+   "word": "go",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "one/4c6167ca_nohash_8.wav",
+   "word": "one",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "wow/2005ca25_nohash_0.wav",
+   "word": "wow",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "happy/837a0f64_nohash_0.wav",
+   "word": "happy",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "dog/27c30960_nohash_0.wav",
+   "word": "dog",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "tree/44715c1c_nohash_2.wav",
+   "word": "tree",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "yes/4fd1443e_nohash_4.wav",
+   "word": "yes",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "tree/5525ff66_nohash_0.wav",
+   "word": "tree",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "three/1b4c9b89_nohash_0.wav",
+   "word": "three",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "eight/bfd26d6b_nohash_3.wav",
+   "word": "eight",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "go/f17d21b5_nohash_0.wav",
+   "word": "go",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "six/4c6167ca_nohash_2.wav",
+   "word": "six",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "forward/91b03183_nohash_3.wav",
+   "word": "forward",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "zero/5ff3f9a1_nohash_0.wav",
+   "word": "zero",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "bed/0c40e715_nohash_0.wav",
+   "word": "bed",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "six/8769c34c_nohash_3.wav",
+   "word": "six",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "down/1cb788bc_nohash_2.wav",
+   "word": "down",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "house/18f8afd5_nohash_0.wav",
+   "word": "house",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "six/1acc97de_nohash_0.wav",
+   "word": "six",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "follow/a6f2fd71_nohash_3.wav",
+   "word": "follow",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "right/91b03183_nohash_3.wav",
+   "word": "right",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "go/5e3dde6b_nohash_0.wav",
+   "word": "go",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "six/85834399_nohash_0.wav",
+   "word": "six",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "bird/af130f12_nohash_0.wav",
+   "word": "bird",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "nine/caf9fceb_nohash_0.wav",
+   "word": "nine",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "dog/85834399_nohash_1.wav",
+   "word": "dog",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "bird/6b889021_nohash_0.wav",
+   "word": "bird",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "seven/e1469561_nohash_0.wav",
+   "word": "seven",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "right/63f7a489_nohash_1.wav",
+   "word": "right",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "five/cfbedff9_nohash_1.wav",
+   "word": "five",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "dog/82b99576_nohash_0.wav",
+   "word": "dog",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "nine/4c6167ca_nohash_6.wav",
+   "word": "nine",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "learn/a7216980_nohash_1.wav",
+   "word": "learn",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "off/6205088b_nohash_1.wav",
+   "word": "off",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "zero/4fd1443e_nohash_1.wav",
+   "word": "zero",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "visual/893705bb_nohash_3.wav",
+   "word": "visual",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "marvin/7add4c5f_nohash_0.wav",
+   "word": "marvin",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "tree/4845bb10_nohash_1.wav",
+   "word": "tree",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "cat/f2e59fea_nohash_0.wav",
+   "word": "cat",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "off/3f170018_nohash_0.wav",
+   "word": "off",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "cat/370844f7_nohash_0.wav",
+   "word": "cat",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "two/50033893_nohash_0.wav",
+   "word": "two",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "two/964e8cfd_nohash_0.wav",
+   "word": "two",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "bed/dfdabe19_nohash_2.wav",
+   "word": "bed",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "tree/c0e0f834_nohash_1.wav",
+   "word": "tree",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "bed/fb7eb481_nohash_0.wav",
+   "word": "bed",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "up/964e8cfd_nohash_2.wav",
+   "word": "up",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "tree/80c45ed6_nohash_1.wav",
+   "word": "tree",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "zero/5f814c23_nohash_0.wav",
+   "word": "zero",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "bed/6205088b_nohash_3.wav",
+   "word": "bed",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "three/4c6167ca_nohash_5.wav",
+   "word": "three",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "nine/964e8cfd_nohash_3.wav",
+   "word": "nine",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "stop/a7216980_nohash_4.wav",
+   "word": "stop",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "three/5c8af87a_nohash_4.wav",
+   "word": "three",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "marvin/84d1e469_nohash_0.wav",
+   "word": "marvin",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "two/e41a903b_nohash_2.wav",
+   "word": "two",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "nine/ca4d5368_nohash_2.wav",
+   "word": "nine",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "nine/a60a09cf_nohash_0.wav",
+   "word": "nine",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "eight/0c40e715_nohash_0.wav",
+   "word": "eight",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "four/97f4c236_nohash_3.wav",
+   "word": "four",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "wow/5744b6a7_nohash_1.wav",
+   "word": "wow",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "two/b737ee80_nohash_0.wav",
+   "word": "two",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "bed/0ea0e2f4_nohash_1.wav",
+   "word": "bed",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "cat/caedb73a_nohash_0.wav",
+   "word": "cat",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "visual/e0c782d5_nohash_3.wav",
+   "word": "visual",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "house/48a8a69d_nohash_0.wav",
+   "word": "house",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "dog/ca48dc76_nohash_1.wav",
+   "word": "dog",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "eight/c9b5ff26_nohash_2.wav",
+   "word": "eight",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "backward/63f7a489_nohash_1.wav",
+   "word": "backward",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "sheila/caedb73a_nohash_0.wav",
+   "word": "sheila",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "five/5170b77f_nohash_4.wav",
+   "word": "five",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "three/893705bb_nohash_3.wav",
+   "word": "three",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "bird/7dc95912_nohash_0.wav",
+   "word": "bird",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "right/5f01c798_nohash_0.wav",
+   "word": "right",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "seven/5c8af87a_nohash_4.wav",
+   "word": "seven",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "seven/d91a159e_nohash_0.wav",
+   "word": "seven",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "down/a6f2fd71_nohash_1.wav",
+   "word": "down",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "five/b97c9f77_nohash_0.wav",
+   "word": "five",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "house/422d3197_nohash_0.wav",
+   "word": "house",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "yes/91b03183_nohash_3.wav",
+   "word": "yes",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "no/c9b5ff26_nohash_3.wav",
+   "word": "no",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "six/0cb74144_nohash_1.wav",
+   "word": "six",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "visual/4fd1443e_nohash_1.wav",
+   "word": "visual",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "wow/4f8ef132_nohash_0.wav",
+   "word": "wow",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "go/8fe67225_nohash_4.wav",
+   "word": "go",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "no/5e3dde6b_nohash_1.wav",
+   "word": "no",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "bird/bed06fac_nohash_0.wav",
+   "word": "bird",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "dog/370844f7_nohash_1.wav",
+   "word": "dog",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "tree/af8b2f2c_nohash_0.wav",
+   "word": "tree",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "off/d962e5ac_nohash_2.wav",
+   "word": "off",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "backward/a7216980_nohash_0.wav",
+   "word": "backward",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "marvin/9e2ce5e3_nohash_0.wav",
+   "word": "marvin",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "eight/7257420c_nohash_2.wav",
+   "word": "eight",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "go/3df9a3d4_nohash_1.wav",
+   "word": "go",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "wow/ef2a3cfb_nohash_0.wav",
+   "word": "wow",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "up/d962e5ac_nohash_0.wav",
+   "word": "up",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "one/97f4c236_nohash_0.wav",
+   "word": "one",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "stop/bb31b82b_nohash_0.wav",
+   "word": "stop",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "left/2796ac50_nohash_0.wav",
+   "word": "left",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "down/e41a903b_nohash_2.wav",
+   "word": "down",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "bird/1f653d27_nohash_0.wav",
+   "word": "bird",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "one/b49caed3_nohash_3.wav",
+   "word": "one",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "on/0cb74144_nohash_3.wav",
+   "word": "on",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "zero/8fe67225_nohash_0.wav",
+   "word": "zero",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "tree/03401e93_nohash_0.wav",
+   "word": "tree",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "dog/370844f7_nohash_0.wav",
+   "word": "dog",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "house/9a7c1f83_nohash_0.wav",
+   "word": "house",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "bird/bb31b82b_nohash_2.wav",
+   "word": "bird",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "zero/d0faf7e4_nohash_2.wav",
+   "word": "zero",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "cat/692a88e6_nohash_0.wav",
+   "word": "cat",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "seven/b11a05d2_nohash_2.wav",
+   "word": "seven",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "sheila/91b03183_nohash_0.wav",
+   "word": "sheila",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "follow/3d86b69a_nohash_1.wav",
+   "word": "follow",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "left/94de6a6a_nohash_3.wav",
+   "word": "left",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "down/63f7a489_nohash_3.wav",
+   "word": "down",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "backward/c9b5ff26_nohash_4.wav",
+   "word": "backward",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "bird/8494fba8_nohash_0.wav",
+   "word": "bird",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "left/189cbabe_nohash_2.wav",
+   "word": "left",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "tree/422d3197_nohash_2.wav",
+   "word": "tree",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "dog/85d2ac4b_nohash_2.wav",
+   "word": "dog",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "six/692a88e6_nohash_4.wav",
+   "word": "six",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "no/a6f2fd71_nohash_3.wav",
+   "word": "no",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "four/b83c1acf_nohash_1.wav",
+   "word": "four",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "bed/ef2a3cfb_nohash_0.wav",
+   "word": "bed",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "five/e49428d9_nohash_2.wav",
+   "word": "five",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "bed/4845bb10_nohash_0.wav",
+   "word": "bed",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "marvin/f5496439_nohash_1.wav",
+   "word": "marvin",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "go/63f7a489_nohash_0.wav",
+   "word": "go",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "bird/44260689_nohash_0.wav",
+   "word": "bird",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "no/893705bb_nohash_9.wav",
+   "word": "no",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "up/881583a6_nohash_0.wav",
+   "word": "up",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "zero/0fa1e7a9_nohash_0.wav",
+   "word": "zero",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "four/837a0f64_nohash_1.wav",
+   "word": "four",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "bed/67961766_nohash_1.wav",
+   "word": "bed",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "marvin/8625475c_nohash_1.wav",
+   "word": "marvin",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "nine/e41a903b_nohash_0.wav",
+   "word": "nine",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "on/fb7eb481_nohash_3.wav",
+   "word": "on",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "zero/a60a09cf_nohash_0.wav",
+   "word": "zero",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "bird/370844f7_nohash_0.wav",
+   "word": "bird",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "learn/aa80f517_nohash_3.wav",
+   "word": "learn",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "cat/0fa1e7a9_nohash_0.wav",
+   "word": "cat",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "forward/63f7a489_nohash_3.wav",
+   "word": "forward",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "house/3df9a3d4_nohash_0.wav",
+   "word": "house",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "follow/189cbabe_nohash_3.wav",
+   "word": "follow",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "six/563aa4e6_nohash_4.wav",
+   "word": "six",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "learn/ca4d5368_nohash_1.wav",
+   "word": "learn",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "learn/beb458a4_nohash_4.wav",
+   "word": "learn",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "two/e1469561_nohash_2.wav",
+   "word": "two",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "no/83957201_nohash_0.wav",
+   "word": "no",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "off/50033893_nohash_0.wav",
+   "word": "off",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "six/a6f2fd71_nohash_1.wav",
+   "word": "six",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "forward/c9b5ff26_nohash_0.wav",
+   "word": "forward",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "learn/8769c34c_nohash_2.wav",
+   "word": "learn",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "marvin/1f653d27_nohash_0.wav",
+   "word": "marvin",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "backward/e0c782d5_nohash_1.wav",
+   "word": "backward",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "left/a7216980_nohash_1.wav",
+   "word": "left",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "learn/1acc97de_nohash_2.wav",
+   "word": "learn",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "happy/fb7eb481_nohash_0.wav",
+   "word": "happy",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "on/b97c9f77_nohash_3.wav",
+   "word": "on",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "yes/e49428d9_nohash_3.wav",
+   "word": "yes",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "six/1acc97de_nohash_2.wav",
+   "word": "six",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "yes/94de6a6a_nohash_4.wav",
+   "word": "yes",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "one/aa80f517_nohash_1.wav",
+   "word": "one",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "one/bb31b82b_nohash_0.wav",
+   "word": "one",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "up/4f8ef132_nohash_0.wav",
+   "word": "up",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "marvin/1fe4c891_nohash_0.wav",
+   "word": "marvin",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "eight/f9643d42_nohash_3.wav",
+   "word": "eight",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "marvin/4c841771_nohash_0.wav",
+   "word": "marvin",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "up/a60a09cf_nohash_0.wav",
+   "word": "up",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "two/8a325749_nohash_0.wav",
+   "word": "two",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "learn/d962e5ac_nohash_1.wav",
+   "word": "learn",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "follow/3659fc1c_nohash_0.wav",
+   "word": "follow",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "seven/f2e59fea_nohash_2.wav",
+   "word": "seven",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "marvin/a60a09cf_nohash_0.wav",
+   "word": "marvin",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "bed/863880b7_nohash_0.wav",
+   "word": "bed",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "sheila/a1533da4_nohash_1.wav",
+   "word": "sheila",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "dog/8ea6dec6_nohash_0.wav",
+   "word": "dog",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "stop/aef8dcf5_nohash_2.wav",
+   "word": "stop",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "stop/ca4d5368_nohash_2.wav",
+   "word": "stop",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "tree/e71b4ce6_nohash_0.wav",
+   "word": "tree",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "no/42beb5eb_nohash_0.wav",
+   "word": "no",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "cat/4a0e2c16_nohash_1.wav",
+   "word": "cat",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "six/cfde27ba_nohash_0.wav",
+   "word": "six",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "forward/f2e59fea_nohash_2.wav",
+   "word": "forward",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "three/b97c9f77_nohash_1.wav",
+   "word": "three",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "five/1acc97de_nohash_3.wav",
+   "word": "five",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "down/c22d3f18_nohash_0.wav",
+   "word": "down",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "seven/ca4d5368_nohash_0.wav",
+   "word": "seven",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "left/67961766_nohash_2.wav",
+   "word": "left",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "nine/1acc97de_nohash_1.wav",
+   "word": "nine",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "follow/bfd26d6b_nohash_2.wav",
+   "word": "follow",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "right/f0ae7203_nohash_0.wav",
+   "word": "right",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "happy/47d01978_nohash_0.wav",
+   "word": "happy",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "happy/0cb74144_nohash_0.wav",
+   "word": "happy",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "house/ffb86d3c_nohash_0.wav",
+   "word": "house",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "six/caf9fceb_nohash_0.wav",
+   "word": "six",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "stop/e1469561_nohash_3.wav",
+   "word": "stop",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "left/a9f54d8d_nohash_0.wav",
+   "word": "left",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "go/7257420c_nohash_0.wav",
+   "word": "go",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "four/beb458a4_nohash_0.wav",
+   "word": "four",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "stop/18f8afd5_nohash_0.wav",
+   "word": "stop",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "left/fa446c16_nohash_1.wav",
+   "word": "left",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "follow/475b61f1_nohash_1.wav",
+   "word": "follow",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "four/47d01978_nohash_2.wav",
+   "word": "four",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "off/553f1a79_nohash_0.wav",
+   "word": "off",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "forward/beb458a4_nohash_2.wav",
+   "word": "forward",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "visual/1acc97de_nohash_0.wav",
+   "word": "visual",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "dog/d1a4fb3f_nohash_0.wav",
+   "word": "dog",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "bird/28497c5b_nohash_2.wav",
+   "word": "bird",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "no/5c8af87a_nohash_2.wav",
+   "word": "no",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "house/1acc97de_nohash_0.wav",
+   "word": "house",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "five/a60a09cf_nohash_0.wav",
+   "word": "five",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "no/cd85758f_nohash_3.wav",
+   "word": "no",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "yes/563aa4e6_nohash_1.wav",
+   "word": "yes",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "happy/cfbedff9_nohash_0.wav",
+   "word": "happy",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "left/d5ca80c6_nohash_0.wav",
+   "word": "left",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "dog/daf230ac_nohash_0.wav",
+   "word": "dog",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "backward/5170b77f_nohash_0.wav",
+   "word": "backward",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "happy/370844f7_nohash_0.wav",
+   "word": "happy",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "tree/2d82a556_nohash_0.wav",
+   "word": "tree",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "down/37dca74f_nohash_3.wav",
+   "word": "down",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "stop/d0faf7e4_nohash_3.wav",
+   "word": "stop",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "right/5170b77f_nohash_3.wav",
+   "word": "right",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "off/68dd409e_nohash_2.wav",
+   "word": "off",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "happy/c22d3f18_nohash_0.wav",
+   "word": "happy",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "sheila/881583a6_nohash_0.wav",
+   "word": "sheila",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "one/022cd682_nohash_0.wav",
+   "word": "one",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "forward/bb05582b_nohash_2.wav",
+   "word": "forward",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "stop/4c6167ca_nohash_4.wav",
+   "word": "stop",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "stop/0ea0e2f4_nohash_0.wav",
+   "word": "stop",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "eight/87070229_nohash_3.wav",
+   "word": "eight",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "visual/e0c782d5_nohash_2.wav",
+   "word": "visual",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "happy/fa446c16_nohash_0.wav",
+   "word": "happy",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "learn/e49428d9_nohash_4.wav",
+   "word": "learn",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "off/5170b77f_nohash_1.wav",
+   "word": "off",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "learn/87070229_nohash_0.wav",
+   "word": "learn",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "no/e1469561_nohash_4.wav",
+   "word": "no",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "follow/91b03183_nohash_1.wav",
+   "word": "follow",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "cat/e71b4ce6_nohash_1.wav",
+   "word": "cat",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "bird/475b61f1_nohash_0.wav",
+   "word": "bird",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "marvin/8fe67225_nohash_0.wav",
+   "word": "marvin",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "happy/e5e54cee_nohash_0.wav",
+   "word": "happy",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "eight/bb31b82b_nohash_0.wav",
+   "word": "eight",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "zero/b1f8326d_nohash_0.wav",
+   "word": "zero",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "tree/412c675c_nohash_2.wav",
+   "word": "tree",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "seven/d5b963aa_nohash_3.wav",
+   "word": "seven",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "left/412c675c_nohash_1.wav",
+   "word": "left",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "seven/5e3dde6b_nohash_1.wav",
+   "word": "seven",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "up/f0ae7203_nohash_1.wav",
+   "word": "up",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "go/fb7eb481_nohash_1.wav",
+   "word": "go",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "yes/b83c1acf_nohash_1.wav",
+   "word": "yes",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "learn/8fe67225_nohash_0.wav",
+   "word": "learn",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "on/9a69672b_nohash_2.wav",
+   "word": "on",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "stop/5c8af87a_nohash_0.wav",
+   "word": "stop",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "forward/f9643d42_nohash_0.wav",
+   "word": "forward",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "house/f297e878_nohash_0.wav",
+   "word": "house",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "visual/c7dc7278_nohash_1.wav",
+   "word": "visual",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "sheila/105a0eea_nohash_0.wav",
+   "word": "sheila",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "tree/1f3bece8_nohash_0.wav",
+   "word": "tree",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "yes/4fd1443e_nohash_0.wav",
+   "word": "yes",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "wow/798f702a_nohash_1.wav",
+   "word": "wow",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "sheila/0c40e715_nohash_0.wav",
+   "word": "sheila",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "five/a7216980_nohash_4.wav",
+   "word": "five",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "zero/563aa4e6_nohash_2.wav",
+   "word": "zero",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "backward/c7dc7278_nohash_3.wav",
+   "word": "backward",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "marvin/dfdabe19_nohash_0.wav",
+   "word": "marvin",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "forward/63f7a489_nohash_1.wav",
+   "word": "forward",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "forward/cfbedff9_nohash_0.wav",
+   "word": "forward",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "five/c0e0f834_nohash_0.wav",
+   "word": "five",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "one/5170b77f_nohash_2.wav",
+   "word": "one",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "bed/ca4d5368_nohash_0.wav",
+   "word": "bed",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "bird/9a69672b_nohash_0.wav",
+   "word": "bird",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "sheila/f297e878_nohash_1.wav",
+   "word": "sheila",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "wow/c9e251d2_nohash_0.wav",
+   "word": "wow",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "up/3b4f8f24_nohash_0.wav",
+   "word": "up",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "learn/db24628d_nohash_4.wav",
+   "word": "learn",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "off/b97c9f77_nohash_0.wav",
+   "word": "off",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "bed/bb05582b_nohash_0.wav",
+   "word": "bed",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "up/9a69672b_nohash_1.wav",
+   "word": "up",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "stop/37dca74f_nohash_0.wav",
+   "word": "stop",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "happy/d1a4fb3f_nohash_0.wav",
+   "word": "happy",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "no/3d86b69a_nohash_1.wav",
+   "word": "no",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "off/9d171fee_nohash_0.wav",
+   "word": "off",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "sheila/82d0d3ba_nohash_0.wav",
+   "word": "sheila",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "on/6379c6a2_nohash_0.wav",
+   "word": "on",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "house/50033893_nohash_0.wav",
+   "word": "house",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "backward/fb7eb481_nohash_3.wav",
+   "word": "backward",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "right/d5b963aa_nohash_0.wav",
+   "word": "right",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "zero/cfbedff9_nohash_1.wav",
+   "word": "zero",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "seven/e49428d9_nohash_4.wav",
+   "word": "seven",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "two/3d86b69a_nohash_1.wav",
+   "word": "two",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "yes/b49caed3_nohash_3.wav",
+   "word": "yes",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "off/62ff07ef_nohash_0.wav",
+   "word": "off",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "go/af130f12_nohash_0.wav",
+   "word": "go",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "right/8fe67225_nohash_2.wav",
+   "word": "right",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "learn/bfd26d6b_nohash_3.wav",
+   "word": "learn",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "three/91b03183_nohash_3.wav",
+   "word": "three",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "zero/563aa4e6_nohash_3.wav",
+   "word": "zero",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "wow/f2e59fea_nohash_0.wav",
+   "word": "wow",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "eight/85d2ac4b_nohash_0.wav",
+   "word": "eight",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "visual/63f7a489_nohash_1.wav",
+   "word": "visual",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "eight/b83c1acf_nohash_0.wav",
+   "word": "eight",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "down/8a325749_nohash_0.wav",
+   "word": "down",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "sheila/6021f08b_nohash_0.wav",
+   "word": "sheila",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "two/f2e59fea_nohash_1.wav",
+   "word": "two",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "sheila/4f8ef132_nohash_0.wav",
+   "word": "sheila",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "eight/fb7eb481_nohash_0.wav",
+   "word": "eight",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "seven/f6af2457_nohash_0.wav",
+   "word": "seven",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "tree/e9901cf0_nohash_0.wav",
+   "word": "tree",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "right/bfd26d6b_nohash_3.wav",
+   "word": "right",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "nine/4620dc14_nohash_0.wav",
+   "word": "nine",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "house/6379c6a2_nohash_0.wav",
+   "word": "house",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "wow/8ec6dab6_nohash_0.wav",
+   "word": "wow",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "nine/cd85758f_nohash_3.wav",
+   "word": "nine",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "zero/d0faf7e4_nohash_5.wav",
+   "word": "zero",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "yes/d0faf7e4_nohash_4.wav",
+   "word": "yes",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "wow/87070229_nohash_0.wav",
+   "word": "wow",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "dog/4c6167ca_nohash_0.wav",
+   "word": "dog",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "backward/d962e5ac_nohash_1.wav",
+   "word": "backward",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "left/d962e5ac_nohash_0.wav",
+   "word": "left",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "right/b97c9f77_nohash_0.wav",
+   "word": "right",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "cat/8fe67225_nohash_0.wav",
+   "word": "cat",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "seven/ea37ca08_nohash_0.wav",
+   "word": "seven",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "no/6736bc64_nohash_1.wav",
+   "word": "no",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "marvin/e49428d9_nohash_0.wav",
+   "word": "marvin",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "five/94de6a6a_nohash_0.wav",
+   "word": "five",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "right/3efef882_nohash_2.wav",
+   "word": "right",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "tree/db24628d_nohash_0.wav",
+   "word": "tree",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "right/cd85758f_nohash_4.wav",
+   "word": "right",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "cat/aa80f517_nohash_0.wav",
+   "word": "cat",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "down/283d7a53_nohash_0.wav",
+   "word": "down",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "learn/cfbedff9_nohash_2.wav",
+   "word": "learn",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "stop/c7dc7278_nohash_0.wav",
+   "word": "stop",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "stop/1acc97de_nohash_3.wav",
+   "word": "stop",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "on/9a356ab9_nohash_0.wav",
+   "word": "on",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "nine/e0c782d5_nohash_0.wav",
+   "word": "nine",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "tree/daf230ac_nohash_0.wav",
+   "word": "tree",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "wow/82d0d3ba_nohash_0.wav",
+   "word": "wow",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "wow/5828dfa2_nohash_0.wav",
+   "word": "wow",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "left/893705bb_nohash_5.wav",
+   "word": "left",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "sheila/d91a159e_nohash_0.wav",
+   "word": "sheila",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "up/893705bb_nohash_3.wav",
+   "word": "up",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "happy/42beb5eb_nohash_1.wav",
+   "word": "happy",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "forward/85d2ac4b_nohash_0.wav",
+   "word": "forward",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "visual/bfd26d6b_nohash_2.wav",
+   "word": "visual",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "zero/4c6167ca_nohash_0.wav",
+   "word": "zero",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "wow/5c8af87a_nohash_0.wav",
+   "word": "wow",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "bird/d0faf7e4_nohash_0.wav",
+   "word": "bird",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "two/c22d3f18_nohash_2.wav",
+   "word": "two",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "cat/9e2ce5e3_nohash_0.wav",
+   "word": "cat",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "go/b1f8326d_nohash_2.wav",
+   "word": "go",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "four/b4877f8e_nohash_0.wav",
+   "word": "four",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "left/692a88e6_nohash_5.wav",
+   "word": "left",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "house/44260689_nohash_0.wav",
+   "word": "house",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "up/b49caed3_nohash_1.wav",
+   "word": "up",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "eight/a6f2fd71_nohash_0.wav",
+   "word": "eight",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "up/2d82a556_nohash_0.wav",
+   "word": "up",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "nine/0cb74144_nohash_0.wav",
+   "word": "nine",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "yes/42beb5eb_nohash_0.wav",
+   "word": "yes",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "four/1b4c9b89_nohash_2.wav",
+   "word": "four",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "seven/5c8af87a_nohash_3.wav",
+   "word": "seven",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "six/44715c1c_nohash_0.wav",
+   "word": "six",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "go/c22d3f18_nohash_1.wav",
+   "word": "go",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "marvin/135c6841_nohash_0.wav",
+   "word": "marvin",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "four/863880b7_nohash_1.wav",
+   "word": "four",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "seven/b49caed3_nohash_4.wav",
+   "word": "seven",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "two/9d4bab4f_nohash_0.wav",
+   "word": "two",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "zero/6736bc64_nohash_0.wav",
+   "word": "zero",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "up/aef8dcf5_nohash_0.wav",
+   "word": "up",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "left/94de6a6a_nohash_0.wav",
+   "word": "left",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "go/db24628d_nohash_3.wav",
+   "word": "go",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "three/692a88e6_nohash_2.wav",
+   "word": "three",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "three/03401e93_nohash_0.wav",
+   "word": "three",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "sheila/50033893_nohash_2.wav",
+   "word": "sheila",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "learn/cfbedff9_nohash_1.wav",
+   "word": "learn",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "follow/87070229_nohash_0.wav",
+   "word": "follow",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "bed/c781f251_nohash_0.wav",
+   "word": "bed",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "four/ffb86d3c_nohash_0.wav",
+   "word": "four",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "off/a4383927_nohash_0.wav",
+   "word": "off",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "down/210f3aa9_nohash_0.wav",
+   "word": "down",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "two/5f814c23_nohash_2.wav",
+   "word": "two",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "on/63f7a489_nohash_2.wav",
+   "word": "on",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "three/692a88e6_nohash_0.wav",
+   "word": "three",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "sheila/80c45ed6_nohash_0.wav",
+   "word": "sheila",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "follow/fb7eb481_nohash_3.wav",
+   "word": "follow",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "backward/beb458a4_nohash_3.wav",
+   "word": "backward",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "four/0cb74144_nohash_0.wav",
+   "word": "four",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "no/9a7c1f83_nohash_3.wav",
+   "word": "no",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "two/cd85758f_nohash_4.wav",
+   "word": "two",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "right/a7216980_nohash_0.wav",
+   "word": "right",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "no/ca4d5368_nohash_0.wav",
+   "word": "no",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "house/2aa787cf_nohash_1.wav",
+   "word": "house",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "follow/8769c34c_nohash_1.wav",
+   "word": "follow",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "three/e0c782d5_nohash_3.wav",
+   "word": "three",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "dog/c518d1b1_nohash_0.wav",
+   "word": "dog",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "follow/3b4f8f24_nohash_3.wav",
+   "word": "follow",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "cat/475b61f1_nohash_1.wav",
+   "word": "cat",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "backward/aa80f517_nohash_0.wav",
+   "word": "backward",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "go/beb458a4_nohash_3.wav",
+   "word": "go",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "marvin/9a7c1f83_nohash_1.wav",
+   "word": "marvin",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "left/f2e59fea_nohash_2.wav",
+   "word": "left",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "happy/4290ca61_nohash_0.wav",
+   "word": "happy",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "happy/9a7c1f83_nohash_0.wav",
+   "word": "happy",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "follow/87070229_nohash_2.wav",
+   "word": "follow",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "no/67961766_nohash_0.wav",
+   "word": "no",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "visual/4c6167ca_nohash_3.wav",
+   "word": "visual",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "eight/cfbedff9_nohash_1.wav",
+   "word": "eight",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "visual/8fe67225_nohash_0.wav",
+   "word": "visual",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "nine/e49428d9_nohash_2.wav",
+   "word": "nine",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "one/4fd1443e_nohash_1.wav",
+   "word": "one",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "dog/7add4c5f_nohash_1.wav",
+   "word": "dog",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "happy/a8e25ebb_nohash_1.wav",
+   "word": "happy",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "eight/4620dc14_nohash_0.wav",
+   "word": "eight",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "tree/c9e251d2_nohash_0.wav",
+   "word": "tree",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "on/91b03183_nohash_2.wav",
+   "word": "on",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "visual/a6f2fd71_nohash_0.wav",
+   "word": "visual",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "three/d5ca80c6_nohash_0.wav",
+   "word": "three",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "marvin/1528225c_nohash_0.wav",
+   "word": "marvin",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "dog/50033893_nohash_0.wav",
+   "word": "dog",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "house/e49428d9_nohash_0.wav",
+   "word": "house",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "one/c22d3f18_nohash_2.wav",
+   "word": "one",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "nine/63f7a489_nohash_1.wav",
+   "word": "nine",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "up/c22d3f18_nohash_1.wav",
+   "word": "up",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "three/d5b963aa_nohash_0.wav",
+   "word": "three",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "right/97f4c236_nohash_2.wav",
+   "word": "right",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "visual/d5b963aa_nohash_0.wav",
+   "word": "visual",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "wow/cc592808_nohash_1.wav",
+   "word": "wow",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "six/e9901cf0_nohash_0.wav",
+   "word": "six",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "four/412c675c_nohash_0.wav",
+   "word": "four",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "bed/aa48c94a_nohash_1.wav",
+   "word": "bed",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "backward/c7dc7278_nohash_2.wav",
+   "word": "backward",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "wow/6e916de8_nohash_1.wav",
+   "word": "wow",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "one/c7dc7278_nohash_0.wav",
+   "word": "one",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "up/837a0f64_nohash_4.wav",
+   "word": "up",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "off/893705bb_nohash_4.wav",
+   "word": "off",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "eight/ca4d5368_nohash_1.wav",
+   "word": "eight",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "backward/a6f2fd71_nohash_4.wav",
+   "word": "backward",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "off/37dca74f_nohash_2.wav",
+   "word": "off",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "two/94de6a6a_nohash_4.wav",
+   "word": "two",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "dog/9d4bab4f_nohash_0.wav",
+   "word": "dog",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "follow/18f8afd5_nohash_2.wav",
+   "word": "follow",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "two/9b3ea809_nohash_1.wav",
+   "word": "two",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "tree/42beb5eb_nohash_1.wav",
+   "word": "tree",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "one/c7dc7278_nohash_2.wav",
+   "word": "one",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "follow/beb458a4_nohash_1.wav",
+   "word": "follow",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "dog/caedb73a_nohash_0.wav",
+   "word": "dog",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "on/a4383927_nohash_1.wav",
+   "word": "on",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "sheila/a1533da4_nohash_2.wav",
+   "word": "sheila",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "off/135c6841_nohash_0.wav",
+   "word": "off",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "house/0cb74144_nohash_0.wav",
+   "word": "house",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "bed/9d4bab4f_nohash_0.wav",
+   "word": "bed",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "four/0cb74144_nohash_2.wav",
+   "word": "four",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "four/964e8cfd_nohash_3.wav",
+   "word": "four",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "go/bb05582b_nohash_0.wav",
+   "word": "go",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "backward/fb7eb481_nohash_2.wav",
+   "word": "backward",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "four/ca48dc76_nohash_1.wav",
+   "word": "four",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "five/1acc97de_nohash_0.wav",
+   "word": "five",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "marvin/82d0d3ba_nohash_0.wav",
+   "word": "marvin",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "eight/964e8cfd_nohash_4.wav",
+   "word": "eight",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "five/bfd26d6b_nohash_1.wav",
+   "word": "five",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "yes/6f689791_nohash_0.wav",
+   "word": "yes",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "four/1acc97de_nohash_3.wav",
+   "word": "four",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "on/daf230ac_nohash_0.wav",
+   "word": "on",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "house/c22d3f18_nohash_0.wav",
+   "word": "house",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "go/aa80f517_nohash_0.wav",
+   "word": "go",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "on/37dca74f_nohash_2.wav",
+   "word": "on",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "nine/4fd1443e_nohash_4.wav",
+   "word": "nine",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "yes/bfd26d6b_nohash_0.wav",
+   "word": "yes",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "follow/c7dc7278_nohash_4.wav",
+   "word": "follow",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "left/4a0e2c16_nohash_0.wav",
+   "word": "left",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "five/1acc97de_nohash_1.wav",
+   "word": "five",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "on/beb458a4_nohash_4.wav",
+   "word": "on",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "happy/f5496439_nohash_0.wav",
+   "word": "happy",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "stop/ca4d5368_nohash_0.wav",
+   "word": "stop",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "tree/8a325749_nohash_1.wav",
+   "word": "tree",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "bird/022cd682_nohash_0.wav",
+   "word": "bird",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "five/0fa1e7a9_nohash_0.wav",
+   "word": "five",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "backward/a4383927_nohash_1.wav",
+   "word": "backward",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "two/5c8af87a_nohash_0.wav",
+   "word": "two",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "visual/e49428d9_nohash_0.wav",
+   "word": "visual",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "go/db24628d_nohash_1.wav",
+   "word": "go",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "no/18f8afd5_nohash_0.wav",
+   "word": "no",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "sheila/2fa39636_nohash_0.wav",
+   "word": "sheila",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "cat/105a0eea_nohash_1.wav",
+   "word": "cat",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "left/4c6167ca_nohash_3.wav",
+   "word": "left",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "cat/f0ae7203_nohash_1.wav",
+   "word": "cat",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "on/bb31b82b_nohash_1.wav",
+   "word": "on",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "bed/6021f08b_nohash_0.wav",
+   "word": "bed",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "marvin/ad6a46f1_nohash_1.wav",
+   "word": "marvin",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "backward/837a0f64_nohash_1.wav",
+   "word": "backward",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "bed/28497c5b_nohash_0.wav",
+   "word": "bed",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "six/0d53e045_nohash_1.wav",
+   "word": "six",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "cat/3659fc1c_nohash_1.wav",
+   "word": "cat",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "right/5eb5fc74_nohash_0.wav",
+   "word": "right",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "backward/cfbedff9_nohash_0.wav",
+   "word": "backward",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "five/c7dc7278_nohash_1.wav",
+   "word": "five",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "house/5c8af87a_nohash_0.wav",
+   "word": "house",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "off/692a88e6_nohash_2.wav",
+   "word": "off",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "happy/b7e9f841_nohash_1.wav",
+   "word": "happy",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "follow/cfbedff9_nohash_0.wav",
+   "word": "follow",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "backward/189cbabe_nohash_0.wav",
+   "word": "backward",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "forward/e0c782d5_nohash_4.wav",
+   "word": "forward",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "six/d962e5ac_nohash_3.wav",
+   "word": "six",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "marvin/37fc5d97_nohash_0.wav",
+   "word": "marvin",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "wow/5744b6a7_nohash_0.wav",
+   "word": "wow",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "one/7add4c5f_nohash_0.wav",
+   "word": "one",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "happy/4c6167ca_nohash_1.wav",
+   "word": "happy",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "eight/db24628d_nohash_1.wav",
+   "word": "eight",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "zero/8fe67225_nohash_1.wav",
+   "word": "zero",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "down/d103dd6e_nohash_1.wav",
+   "word": "down",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "follow/189cbabe_nohash_0.wav",
+   "word": "follow",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "forward/4c6167ca_nohash_4.wav",
+   "word": "forward",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "seven/5170b77f_nohash_1.wav",
+   "word": "seven",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "yes/9a7c1f83_nohash_3.wav",
+   "word": "yes",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "five/e49428d9_nohash_1.wav",
+   "word": "five",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "backward/a7216980_nohash_3.wav",
+   "word": "backward",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "seven/03401e93_nohash_0.wav",
+   "word": "seven",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "visual/a6f2fd71_nohash_3.wav",
+   "word": "visual",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "five/798f702a_nohash_1.wav",
+   "word": "five",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "eight/4c6167ca_nohash_7.wav",
+   "word": "eight",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "happy/f292725f_nohash_0.wav",
+   "word": "happy",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "seven/1f653d27_nohash_3.wav",
+   "word": "seven",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "seven/c7dc7278_nohash_3.wav",
+   "word": "seven",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "zero/e49428d9_nohash_4.wav",
+   "word": "zero",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "bird/f292725f_nohash_0.wav",
+   "word": "bird",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "four/b97c9f77_nohash_4.wav",
+   "word": "four",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "one/0cb74144_nohash_0.wav",
+   "word": "one",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "visual/837a0f64_nohash_1.wav",
+   "word": "visual",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "no/4c6167ca_nohash_6.wav",
+   "word": "no",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "zero/ea356919_nohash_0.wav",
+   "word": "zero",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "zero/837a0f64_nohash_2.wav",
+   "word": "zero",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "bird/e1469561_nohash_0.wav",
+   "word": "bird",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "three/e41a903b_nohash_0.wav",
+   "word": "three",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "down/8fe67225_nohash_2.wav",
+   "word": "down",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "sheila/f264e0df_nohash_0.wav",
+   "word": "sheila",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "off/fb7eb481_nohash_3.wav",
+   "word": "off",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "nine/a6f2fd71_nohash_0.wav",
+   "word": "nine",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "cat/ea356919_nohash_0.wav",
+   "word": "cat",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "right/4fd1443e_nohash_2.wav",
+   "word": "right",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "on/85834399_nohash_0.wav",
+   "word": "on",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "down/e1469561_nohash_3.wav",
+   "word": "down",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "marvin/4f8ef132_nohash_0.wav",
+   "word": "marvin",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "yes/3f170018_nohash_0.wav",
+   "word": "yes",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "go/37dca74f_nohash_0.wav",
+   "word": "go",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "house/8fe52b97_nohash_0.wav",
+   "word": "house",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "right/44715c1c_nohash_1.wav",
+   "word": "right",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "four/893705bb_nohash_0.wav",
+   "word": "four",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "house/43fc47a7_nohash_0.wav",
+   "word": "house",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "tree/85834399_nohash_0.wav",
+   "word": "tree",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "go/a8e25ebb_nohash_0.wav",
+   "word": "go",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "down/e49428d9_nohash_3.wav",
+   "word": "down",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "one/b49caed3_nohash_0.wav",
+   "word": "one",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "bed/d5b963aa_nohash_0.wav",
+   "word": "bed",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "two/189cbabe_nohash_2.wav",
+   "word": "two",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "off/cd85758f_nohash_2.wav",
+   "word": "off",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "visual/e49428d9_nohash_4.wav",
+   "word": "visual",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "bed/fa446c16_nohash_0.wav",
+   "word": "bed",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "yes/1b4c9b89_nohash_1.wav",
+   "word": "yes",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "down/f428ca69_nohash_0.wav",
+   "word": "down",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "eight/63f7a489_nohash_1.wav",
+   "word": "eight",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "dog/0f250098_nohash_1.wav",
+   "word": "dog",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "eight/ca4d5368_nohash_4.wav",
+   "word": "eight",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "learn/1acc97de_nohash_3.wav",
+   "word": "learn",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "left/94de6a6a_nohash_2.wav",
+   "word": "left",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "seven/8fe67225_nohash_0.wav",
+   "word": "seven",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "happy/ca4d5368_nohash_0.wav",
+   "word": "happy",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "yes/82d0d3ba_nohash_0.wav",
+   "word": "yes",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "backward/18f8afd5_nohash_4.wav",
+   "word": "backward",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "five/c7dc7278_nohash_0.wav",
+   "word": "five",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "bird/fa446c16_nohash_0.wav",
+   "word": "bird",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "stop/135c6841_nohash_0.wav",
+   "word": "stop",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "one/9a7c1f83_nohash_1.wav",
+   "word": "one",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "visual/4c6167ca_nohash_0.wav",
+   "word": "visual",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "yes/ca4d5368_nohash_5.wav",
+   "word": "yes",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "up/d0faf7e4_nohash_3.wav",
+   "word": "up",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "seven/9a69672b_nohash_4.wav",
+   "word": "seven",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "five/d5b963aa_nohash_4.wav",
+   "word": "five",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "nine/e41a903b_nohash_2.wav",
+   "word": "nine",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "learn/a6f2fd71_nohash_3.wav",
+   "word": "learn",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "up/964e8cfd_nohash_3.wav",
+   "word": "up",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "stop/e41a903b_nohash_3.wav",
+   "word": "stop",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "on/a6f2fd71_nohash_1.wav",
+   "word": "on",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "no/1acc97de_nohash_3.wav",
+   "word": "no",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "sheila/bb31b82b_nohash_0.wav",
+   "word": "sheila",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "stop/cfde27ba_nohash_0.wav",
+   "word": "stop",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "forward/1acc97de_nohash_0.wav",
+   "word": "forward",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "learn/4fd1443e_nohash_1.wav",
+   "word": "learn",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "three/f2e59fea_nohash_0.wav",
+   "word": "three",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "forward/0cb74144_nohash_0.wav",
+   "word": "forward",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "no/d5b963aa_nohash_2.wav",
+   "word": "no",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "down/97f4c236_nohash_4.wav",
+   "word": "down",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "one/43fc47a7_nohash_0.wav",
+   "word": "one",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "forward/87070229_nohash_0.wav",
+   "word": "forward",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "nine/beb458a4_nohash_3.wav",
+   "word": "nine",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "bird/653a48f5_nohash_1.wav",
+   "word": "bird",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "on/5b1db3ee_nohash_0.wav",
+   "word": "on",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "on/af8b2f2c_nohash_0.wav",
+   "word": "on",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "forward/4fd1443e_nohash_0.wav",
+   "word": "forward",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "tree/20d3f11f_nohash_0.wav",
+   "word": "tree",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "down/beb458a4_nohash_1.wav",
+   "word": "down",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "forward/a6f2fd71_nohash_1.wav",
+   "word": "forward",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "down/94de6a6a_nohash_1.wav",
+   "word": "down",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "nine/4620dc14_nohash_1.wav",
+   "word": "nine",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "six/e1469561_nohash_4.wav",
+   "word": "six",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "cat/d0faf7e4_nohash_0.wav",
+   "word": "cat",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "one/b4877f8e_nohash_0.wav",
+   "word": "one",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "six/9dc1889e_nohash_0.wav",
+   "word": "six",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "happy/412c675c_nohash_1.wav",
+   "word": "happy",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "wow/67961766_nohash_0.wav",
+   "word": "wow",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "follow/893705bb_nohash_5.wav",
+   "word": "follow",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "yes/4c6167ca_nohash_5.wav",
+   "word": "yes",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "sheila/fe1916ba_nohash_0.wav",
+   "word": "sheila",
+   "length_sec": "native",
+   "position": null
+  },
+  {
+   "source_clip": "up/85d2ac4b_nohash_0.wav",
+   "word": "up",
+   "length_sec": "native",
+   "position": null
+  }
+ ]
+}

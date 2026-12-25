@@ -61,7 +61,31 @@ CONDITIONS = {
     "w4a16": (W4, ANONE),
     "w8a8_per_token": (W8, A8K),
     "w8a8_per_tensor": (W8, A8T),
+    # Step 4 (DECISIONS.md 2026-12-25). Same W8 weights + 8-bit per-tensor
+    # activations, but:
+    #  - _dynamic: each activation's scale is its own abs-max, computed per
+    #    forward call (per input) instead of the calibrated static scale.
+    #  - _only_<slot>: static calibrated per-tensor activation quantization
+    #    at ONE of AuM's activation entry points; every other activation
+    #    stays full precision. Slots: AuM's four Mamba-block entry points
+    #    (src/ssmquant/models/aum_quantized_mamba.py SLOT_NAMES) + the head.
+    "w8a8_per_tensor_dynamic": (W8, A8T),
 }
+SLOTS = ("in_proj", "x_proj", "dt_proj", "out_proj", "head")
+for _s in SLOTS:
+    CONDITIONS[f"w8a8_per_tensor_only_{_s}"] = (W8, A8T)
+    CONDITIONS[f"w8a8_per_tensor_without_{_s}"] = (W8, A8T)  # leave-one-out
+
+
+def cond_mode(cond):
+    """(dynamic, active_slots) for a condition; active_slots None = all."""
+    if cond == "w8a8_per_tensor_dynamic":
+        return True, None
+    if cond.startswith("w8a8_per_tensor_only_"):
+        return False, {cond[len("w8a8_per_tensor_only_"):]}
+    if cond.startswith("w8a8_per_tensor_without_"):
+        return False, set(SLOTS) - {cond[len("w8a8_per_tensor_without_"):]}
+    return False, None
 
 
 def calibration_fbanks(seed=0, length=None, padding=None, bg=None):
@@ -93,28 +117,64 @@ import ssmquant.models.aum_quantized_mamba as _aqm  # noqa: E402
 import ssmquant.quant.apply as _apply  # noqa: E402
 
 STATS = None
+DYNAMIC = False        # step 4: ignore the calibrated scale, use the tensor's own abs-max
+ACTIVE_SLOTS = None    # step 4: None = quantize every activation; else only these slots
+CUR_SLOT = None        # set while AuM's Mamba core is quantizing one of its four slots
 _orig_fq = _apply.fake_quantize
+_orig_core = _aqm._bimamba_v1_forward_core
+
+
+def _slot_core(mamba, hidden_states, q):
+    # Tags each of the four Mamba-block activation entry points with its
+    # slot name so _counting_fq knows which one it is quantizing. Any
+    # activation fake_quantize call outside this (AuM's head hook, every
+    # AST Linear) is "head" / unslotted.
+    def q_tagged(x, dim, slot):
+        global CUR_SLOT
+        CUR_SLOT = slot
+        try:
+            return q(x, dim=dim, slot=slot)
+        finally:
+            CUR_SLOT = None
+    return _orig_core(mamba, hidden_states, q_tagged)
 
 
 def _counting_fq(x, bits, granularity="per_tensor", dim=0, symmetric=True, scale=None):
+    # Only activation quantization comes through here: weights go through
+    # fake_quant.fake_quantize via fake_quantize_from_spec, not this name.
+    slot = CUR_SLOT or "head"
+    if ACTIVE_SLOTS is not None and slot not in ACTIVE_SLOTS:
+        return x
+    if DYNAMIC and granularity == "per_tensor":
+        scale = None  # fake_quantize computes it from x itself
+        if STATS is not None:
+            STATS["calls"] += 1
+            STATS["dyn_overrides"] += 1
+            STATS["by_slot"].setdefault(slot, [0, 0, 0.0])[0] += x.numel()
     if STATS is not None and bits and granularity == "per_tensor" and scale is not None:
         qmax = 2 ** (bits - 1) - 1
         r = (x.detach().abs() / (torch.as_tensor(scale, device=x.device) * qmax)).float()
         clipped = (r > 1 + 0.5 / qmax)
-        STATS["n"] += x.numel()
-        STATS["clipped"] += int(clipped.sum())
+        n, c = x.numel(), int(clipped.sum())
+        STATS["n"] += n
+        STATS["clipped"] += c
         STATS["calls"] += 1
-        STATS["calls_clipping"] += int(clipped.any())
+        STATS["calls_clipping"] += int(c > 0)
         STATS["max_ratio"] = max(STATS["max_ratio"], float(r.max()))
+        bs = STATS["by_slot"].setdefault(slot, [0, 0, 0.0])
+        bs[0] += n
+        bs[1] += c
+        bs[2] = max(bs[2], float(r.max()))
     return _orig_fq(x, bits, granularity=granularity, dim=dim, symmetric=symmetric, scale=scale)
 
 
 _apply.fake_quantize = _counting_fq
 _aqm.fake_quantize = _counting_fq
+_aqm._bimamba_v1_forward_core = _slot_core
 
 
 def new_stats():
-    return {"n": 0, "clipped": 0, "calls": 0, "calls_clipping": 0, "max_ratio": 0.0}
+    return {"n": 0, "clipped": 0, "calls": 0, "calls_clipping": 0, "max_ratio": 0.0, "by_slot": {}, "dyn_overrides": 0}
 
 
 class ASTQ(AST):
@@ -178,7 +238,7 @@ class AuMQ(AuM):
 
 
 def main():
-    global STATS
+    global STATS, DYNAMIC, ACTIVE_SLOTS
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", choices=["ast", "aum"], required=True)
     ap.add_argument("--conditions", nargs="+", default=list(CONDITIONS), choices=list(CONDITIONS))
@@ -190,6 +250,8 @@ def main():
                          "on calibration clips built the same way as the eval inputs")
     ap.add_argument("--clip-stats", action="store_true",
                     help="record per-item activation clipping stats for per-tensor conditions")
+    ap.add_argument("--manifest", default=None,
+                    help="eval clips (default: the 140 Phase 1 clips); step 4 uses results/phase8_confirm_manifest.json")
     ap.add_argument("--limit", type=int, default=None)
     ap.add_argument("--out", default=None)
     args = ap.parse_args()
@@ -197,8 +259,13 @@ def main():
 
     out = Path(args.out or PROJECT_ROOT / "results" / f"phase8_{args.model}_quant_length.jsonl")
     out = out if out.is_absolute() else PROJECT_ROOT / out
-    native = [m for m in json.load(open(MANIFEST))["data"] if m["length_sec"] == "native"]
-    assert len(native) == 140
+    manifest = Path(args.manifest) if args.manifest else MANIFEST
+    manifest = manifest if manifest.is_absolute() else PROJECT_ROOT / manifest
+    native = [m for m in json.load(open(manifest))["data"] if m["length_sec"] == "native"]
+    assert len(native) == (140 if manifest == MANIFEST else len({m["source_clip"] for m in native}))
+    if args.model == "ast":
+        bad = [c for c in args.conditions if c.startswith(("w8a8_per_tensor_only_", "w8a8_per_tensor_without_"))]
+        assert not bad, f"slot-isolation conditions are AuM-only: {bad}"
     native = native[:args.limit] if args.limit else native
 
     done = set()
@@ -241,7 +308,10 @@ def main():
     runs = []
     for cond in args.conditions:
         per_tensor = CONDITIONS[cond][1].get("granularity") == "per_tensor"
-        for seed in (args.calib_seeds if per_tensor else [None]):
+        dynamic = cond_mode(cond)[0]
+        # dynamic never reads its calibrated scales (AuM's patched forward
+        # still demands some; seed 0's are passed and ignored): one run, seed None.
+        for seed in ([None] if dynamic else args.calib_seeds if per_tensor else [None]):
             if per_tensor and args.length_matched_calib:
                 for L, pad in groups:
                     runs.append((cond, seed, (L, pad), [(L, pad)]))
@@ -260,9 +330,12 @@ def main():
             t_c = time.time()
             calib = None
             if cal is not None:
-                calib = (calibration_fbanks(seed) if cal[0] == "native"
-                         else calibration_fbanks(seed, cal[0], cal[1], bg))
+                cs = 0 if seed is None else seed
+                calib = (calibration_fbanks(cs) if cal[0] == "native"
+                         else calibration_fbanks(cs, cal[0], cal[1], bg))
+            DYNAMIC, ACTIVE_SLOTS = False, None
             model = Model(device, cond, calib)
+            DYNAMIC, ACTIVE_SLOTS = cond_mode(cond)
             record_clip = args.clip_stats and cal is not None
             for L, pad in todo:
                 for pos in ([None] if L == "native" else POSITIONS):
@@ -288,6 +361,9 @@ def main():
                                 "clip_frac": st["clipped"] / max(st["n"], 1),
                                 "calls_clipping_frac": st["calls_clipping"] / max(st["calls"], 1),
                                 "max_ratio": st["max_ratio"], "n_quant_calls": st["calls"],
+                                "n_dyn_overrides": st["dyn_overrides"],
+                                "clip_by_slot": {k: {"frac": v[1] / max(v[0], 1), "max_ratio": v[2]}
+                                                 for k, v in st["by_slot"].items()},
                             })
                         f.write(json.dumps(row) + "\n")
                         f.flush()

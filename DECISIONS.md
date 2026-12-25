@@ -2,6 +2,79 @@
 
 Every design choice and deviation from the project brief, with the reason. Newest entries at the top.
 
+## 2026-12-25 — Phase 8 step 4 PRE-REGISTRATION: confirmation on 700 fresh clips (written and committed before the run)
+
+**Why.** The per-tensor W8A8 length effect was found by looking across 12
+(condition x length) cells on the same 140 clips. This run tests it once,
+on clips never used before, with the hypothesis and analysis fixed here.
+
+**Data.** `results/phase8_confirm_manifest.json`
+(`scripts/phase8_build_confirm_manifest.py`, seed 8): 20 clips/class x 35 =
+700 from Speech Commands V2 `testing_list.txt`, excluding all 140 Phase 1
+source clips; disjoint from the training-split calibration sets. Inputs
+built exactly as in steps 1–3: native, and 2/3/5s x {noise, fbankpad} x
+{start, middle, end}. Deterministic mode (PHASE8_DETERMINISTIC=1,
+PYTHONHASHSEED=0) for every job.
+
+**Conditions** (`scripts/modal_phase8_app.py::confirm`, one container per job):
+fp, w8a16 (both models); w8a8_per_tensor, native calibration, seeds 0/1/2
+(both); w8a8_per_tensor_dynamic (both); AuM only: w8a8_per_tensor_only_<slot>
+and _without_<slot> for slot in {in_proj, x_proj, dt_proj, out_proj, head}
+(seed 0). Slot/dynamic code: `scripts/phase8_quant_length_eval.py`
+(`cond_mode`, `_slot_core`, `_counting_fq`).
+
+**Regression check and a correction to 2026-12-23** (`regress_check`,
+`scripts/_regress_old_quant_eval.py` = the 8002abd script). AuM W8A8
+per-tensor seed 0, 140 clips, 3s, deterministic mode, prediction mismatches:
+`det_d1` (old container) vs old script in a new container 27/980; old vs
+new script in the same new container 34/980; every native-length
+prediction identical in all runs. So the 12-23 "fix" only made a given
+script reproducible within one container; quantized AuM predictions still
+depend on process/memory layout. The scale-to-layer mapping is by fixed
+`model.modules()` order (no id- or set-ordering), so the likely cause is
+float rounding-order differences flipping 8-bit rounding at boundaries:
+~3% of items flip, net accuracy per 140-item group moves 0–1.4pp, both
+signs. Consequence for this run: each job's quantized predictions carry
+this unsigned jitter (noise, not bias); the pooled 3-seed primary absorbs
+it. The step-4 instrumentation is checked mechanically instead (smoke:
+only_<slot> quantizes exactly that slot, 24 calls = one per block, 1 for
+the head; all-slot = 97; without_<slot> = 73/96).
+
+**Primary test (the only one that decides "replicated").** Excess drop =
+(AuM FP − AuM W8A8-per-tensor) − (AST FP − AST W8A8-per-tensor), each
+clip's items averaged over 3 positions x 2 paddings x 3 calibration seeds,
+95% percentile CI from 10,000 bootstrap resamples of the 700 source clips.
+**Replicated iff the CI lower bound is > 0 at both 2s and 3s.** Native and
+5s are secondary (AuM is near floor at 5s FP: 34%/20% fbankpad/noise on the 140 clips). If not replicated,
+the paper does not claim an AuM-specific per-tensor length effect.
+
+**Secondary, interpretation fixed in advance** (no multiplicity correction;
+reported as exploratory mechanism evidence):
+- *Excess vs W8A16* instead of FP: isolates activation quantization from
+  the 8-bit weights all quantized conditions share.
+- *Dynamic per-tensor* (scale = each input's own abs-max, same granularity).
+  If AuM's dynamic excess vs W8A16 at 3s has CI including 0 AND AuM's
+  static-minus-dynamic accuracy gap has CI > 0: the problem is the fixed
+  calibrated scale (range set at native length does not fit long inputs).
+  If the dynamic excess stays > 0 and comparable to static: the problem is
+  the coarse per-tensor granularity itself over long sequences, not
+  calibration. Anything else: inconclusive.
+- *Per-slot.* A slot "carries" the effect at a length if its only-drop vs
+  W8A16 has CI > 0 AND its without-condition recovers accuracy vs all-slot
+  seed 0 with CI > 0. Zero, one or several slots may qualify; if none does,
+  the effect is distributed (or interaction-only) and we say so. dt_proj
+  qualifying would link to Phase 4's Δ fragility; that link is not
+  presumed.
+- *Baseline-gap check* (analysis only): flip-to-wrong rate among items each
+  model gets right in FP, per length, for w8a16 / per-tensor / dynamic. AuM
+  is much weaker than AST at 3s FP, so "a degraded model is fragile to any
+  perturbation" is the competing explanation; its control is that W4A16
+  and per-token W8A8 (steps 2–3) showed no AuM-specific effect, and here
+  that W8A16's AuM flip rate stays near AST's.
+
+Analysis: `scripts/phase8_analyze_confirm.py` (committed with this entry)
+-> `results/phase8_confirm_summary.json`.
+
 ## 2026-12-23 — Correction to step 3: AuM's quantized path was nondeterministic across processes (fixed); mechanism is open
 
 **Nondeterminism found and fixed.** Seed-0 W8A8 per-tensor predictions
