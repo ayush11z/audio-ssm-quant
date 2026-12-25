@@ -2,6 +2,42 @@
 
 Every design choice and deviation from the project brief, with the reason. Newest entries at the top.
 
+## 2026-12-25 — Phase 8 step 6 PRE-REGISTRATION: is AuM's FP length cliff a position-embedding artifact? (written before the run)
+
+**Why.** The paper's headline is AuM's full-precision collapse with length
+(fresh clips: 94.4% native, 86.1% 2s, 62.7% 3s, 25.7% 5s). AuM stretches its
+8x8 trained position grid bicubically in time for longer inputs, so the
+collapse could come from interpolated embeddings rather than from the
+longer sequence. Untested so far; the obvious reviewer objection.
+
+**Design** (`scripts/phase8_posembed_eval.py`, `modal_phase8_app.py::pos`):
+AuM only, full precision, the 700 fresh clips, native + 2/3/5/10s x {noise,
+fbankpad} x {start, middle, end}. Variants: *resample* (as released; smoke:
+0/42 mismatches vs step 4 FP), *tile* (trained embeddings repeated every 8
+time patches), *oracle_tile* (tile anchored at the word's first patch, so
+the word's tokens get exactly their native embeddings), *timemean* (time
+position removed, frequency kept; also at native), *chunk_max* /
+*chunk_mean* (1.28s native windows, hop 0.64s, no long sequence;
+max-softmax / mean-logit aggregation). Tokens are frequency-major (index
+f*T + t), so a longer input also puts more tokens between frequency bands
+of the same time frame.
+
+**Primary comparison:** accuracy at 3s, pooled over paddings and
+positions, oracle_tile vs resample, paired CI over clips.
+- If oracle_tile at 3s recovers at least half the native-to-3s gap
+  (i.e. ≥ (94.4+62.7)/2 ≈ 78.5%) and its CI vs resample excludes 0: the
+  cliff is **substantially a position-embedding artifact**; the paper must
+  say so and cannot attribute it to the SSM.
+- If oracle_tile stays within 5pp of resample at 3s: embedding
+  interpolation **is not the cause**; the cliff comes from sequence length
+  itself (SSM processing / class-token aggregation over more tokens).
+- In between: partial; report as such.
+Secondary: tile (no oracle), timemean (how much AuM uses time position at
+all: its native accuracy vs resample's), and chunking (a deployment
+workaround: does windowed inference at native length avoid the cliff?
+chunk_max is the primary chunking rule; chunk_mean reported alongside).
+2s, 5s, 10s reported as secondary.
+
 ## 2026-12-25 — Phase 8 step 5 RESULTS: static/per-input error ratio is flat (~2x) across length; per-input scale at out_proj fixes it; 99.99th-pct static fix is partial
 
 **Corrections applied after review (same day, before reporting):** the

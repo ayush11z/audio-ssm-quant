@@ -277,3 +277,22 @@ def mech_smoke():
 def mech():
     calls = [eval_length_cliff.spawn(m, CONFIRM + a, f"phase8_mech_{k}.jsonl", QUANT) for m, k, a in MECH_JOBS]
     print("return codes:", [c.get() for c in calls])
+
+
+# Step 6: position-embedding confound for the FP length cliff (DECISIONS.md 2026-12-25 step 6).
+POS = "phase8_posembed_eval.py"
+POS_JOBS = [("resample", ["resample"]), ("tile", ["tile"]), ("oracle_tile", ["oracle_tile"]),
+            ("timemean", ["timemean"]), ("chunk", ["chunk_max", "chunk_mean"])]
+
+
+@app.local_entrypoint()
+def pos_smoke():
+    calls = [eval_length_cliff.spawn("aum", ["--variants", *v, "--limit", "6", "--lengths", "3"],
+                                     f"smoke_pos_{k}.jsonl", POS, fresh=True) for k, v in POS_JOBS]
+    print("return codes:", [c.get() for c in calls])
+
+
+@app.local_entrypoint()
+def pos():
+    calls = [eval_length_cliff.spawn("aum", ["--variants", *v], f"phase8_pos_{k}.jsonl", POS) for k, v in POS_JOBS]
+    print("return codes:", [c.get() for c in calls])
