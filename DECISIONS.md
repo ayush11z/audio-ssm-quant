@@ -22,7 +22,9 @@ Per seed at 3s: +.034 / +.068 / +.039 (seed 1 is again the largest, as in
 step 3). Smaller than the discovery estimate at 3s (+.067 on the 140 clips,
 the usual shrinkage after selecting the largest cell); 2s identical
 (+.033). 5s: not significant on fresh clips (it was borderline, +.027
-[.002,.052], on the 140); AuM is near floor there (FP 25.7%). Against
+[.002,.052], on the 140), but this is a floor effect, not a
+disappearance: AuM is at 25.7% FP there, and its flip-to-wrong rate among
+FP-correct items keeps rising with length (.060 / .145 / .260 at 2/3/5s). Against
 W8A16 instead of FP: identical (2s +.033, 3s +.047), so the 8-bit weights
 contribute nothing.
 
@@ -30,8 +32,16 @@ contribute nothing.
 outcome.** Same 8-bit per-tensor granularity, scale from each input's own
 abs-max: AuM excess vs W8A16 2s +.002 [−.003,.008], 3s +.004 [−.004,.011]
 (CI includes 0); AuM static-minus-dynamic accuracy 2s +.032 [.024,.040],
-3s +.043 [.034,.053] (CI > 0). So the coarse per-tensor granularity is not
-the problem; the scale fixed at native length is.
+3s +.043 [.034,.053] (CI > 0). Verified: every dynamic row overrode all
+its activation calls (n_dyn_overrides = n_quant_calls = 97 AuM / 73 AST on
+all 13,300 rows). So the coarse per-tensor granularity is not the problem;
+a scale fixed across inputs is, versus one computed per input. This does
+NOT show that the *native-length* choice is the problem: step 3's
+length-matched static calibration recovered only 30–40%, and the
+pre-registered gloss "range set at native length does not fit long
+inputs" was not tested here. Note also the static-minus-dynamic gap is
+already nonzero at native (+.012 [.003,.021]; AuM static flip rate .018 vs
+AST .000): small at native, amplified by length.
 
 **Per-slot: out_proj carries it, alone.** out_proj only (seed 0, drop vs
 W8A16): 2s +.028 [.020,.037], 3s +.039 [.027,.050]; quantizing everything
@@ -48,8 +58,14 @@ overflow the native scale there. (dt_proj clips most, 6e-5 at 3s, and
 quantizing it alone costs nothing.) Open: the likely story is a
 resolution mismatch (some layers' out_proj inputs at long lengths sit far
 below the native-calibrated range, so 8 bits resolve them coarsely, while
-a per-input scale tracks them). Per-layer ranges were not recorded, so
-this is a hypothesis, not a finding.
+a per-input scale tracks them). An equally consistent alternative: the
+max-abs calibrated scale is outlier-dominated at every length and the
+length-degraded AuM is just more sensitive to the coarser resolution
+(seed 1 being ~2x seeds 0/2 on both clip sets hints at calibration-set
+outliers). Per-layer ranges were not recorded; the mechanism at out_proj
+is open. Separating run (not yet approved): per-layer out_proj abs-max per
+input vs calibrated range, by length and seed, plus only_out_proj with
+length-matched calibration on the fresh clips.
 
 **Baseline-gap check.** Flip-to-wrong rate among items correct in FP at
 3s: AuM W8A16 .001 vs AST .001; AuM dynamic .044 vs AST .005; AuM static
@@ -61,9 +77,13 @@ accuracy because flips both ways roughly cancel.)
 
 **What the paper can now claim.** Past its ~1s training length, AuM
 loses 3–5pp more than AST under standard static per-tensor W8A8
-(calibrated at native length), on pre-registered fresh clips. It comes
-from a single site, the activation entering out_proj. Computing that
-scale per input removes it. The cost is modest next to AuM's
+(calibrated at native length), on pre-registered fresh clips; the gap
+is small at native and grows with length until AuM hits floor. It comes
+from a single site, the activation entering out_proj. Computing the scale
+per input instead of fixing it removes it. Why the static scale fails
+there is open. AuM's native FP on these clips (94.4%) should be checked
+against the checkpoint's published test accuracy before the paper cites
+it (paired contrasts are unaffected). The cost is modest next to AuM's
 full-precision length cliff (94% native to 63% at 3s), which remains the
 larger finding.
 
