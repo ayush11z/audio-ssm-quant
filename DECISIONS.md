@@ -2,6 +2,71 @@
 
 Every design choice and deviation from the project brief, with the reason. Newest entries at the top.
 
+## 2026-12-25 — Phase 8 step 4 RESULTS: replicated on fresh clips; the cause is the static scale at out_proj's input
+
+`results/phase8_confirm_*.jsonl.gz` (22 jobs x 13,300 rows, gzipped);
+`scripts/phase8_analyze_confirm.py` -> `results/phase8_confirm_summary.json`.
+700 fresh clips, criteria as pre-registered in the entry below (commit
+a08cae9, pushed before the run). FP on the fresh clips at native: AuM
+94.4%, AST 97.9% (the 140 Phase 1 clips gave 97.1% / 99.3%).
+
+**Primary: REPLICATED.** Excess drop (AuM − AST, vs FP, 3 seeds pooled):
+
+| | native | 2s | 3s | 5s |
+|---|---|---|---|---|
+| excess | +.007 [−.003,.017] | **+.033 [.025,.041]** | **+.047 [.037,.058]** | +.007 [−.002,.017] |
+| AuM drop | +.006 | +.035 | +.049 | +.012 |
+| AST drop | −.001 | +.002 | +.002 | +.004 |
+
+Per seed at 3s: +.034 / +.068 / +.039 (seed 1 is again the largest, as in
+step 3). Smaller than the discovery estimate at 3s (+.067 on the 140 clips,
+the usual shrinkage after selecting the largest cell); 2s identical
+(+.033). 5s: not significant on fresh clips (it was borderline, +.027
+[.002,.052], on the 140); AuM is near floor there (FP 25.7%). Against
+W8A16 instead of FP: identical (2s +.033, 3s +.047), so the 8-bit weights
+contribute nothing.
+
+**Dynamic per-tensor: the pre-registered "fixed calibrated scale"
+outcome.** Same 8-bit per-tensor granularity, scale from each input's own
+abs-max: AuM excess vs W8A16 2s +.002 [−.003,.008], 3s +.004 [−.004,.011]
+(CI includes 0); AuM static-minus-dynamic accuracy 2s +.032 [.024,.040],
+3s +.043 [.034,.053] (CI > 0). So the coarse per-tensor granularity is not
+the problem; the scale fixed at native length is.
+
+**Per-slot: out_proj carries it, alone.** out_proj only (seed 0, drop vs
+W8A16): 2s +.028 [.020,.037], 3s +.039 [.027,.050]; quantizing everything
+except out_proj recovers 2s +.028 [.020,.037], 3s +.036 [.025,.047]. That is
+essentially the whole seed-0 all-slot drop (2s .029, 3s .036). in_proj,
+x_proj, dt_proj and the head each: only-drop and recovery ~0 (|est| ≤ .009,
+most CIs include 0). By the pre-registered rule only out_proj qualifies.
+**dt_proj does not**, so there is no link from this effect to Phase 4's Δ
+fragility; the paper must not draw one.
+
+**Not clipping.** At out_proj the clipped fraction is ~1e-7 and the
+median per-item max/range ratio is 0.93 at 2–3s: long inputs do not
+overflow the native scale there. (dt_proj clips most, 6e-5 at 3s, and
+quantizing it alone costs nothing.) Open: the likely story is a
+resolution mismatch (some layers' out_proj inputs at long lengths sit far
+below the native-calibrated range, so 8 bits resolve them coarsely, while
+a per-input scale tracks them). Per-layer ranges were not recorded, so
+this is a hypothesis, not a finding.
+
+**Baseline-gap check.** Flip-to-wrong rate among items correct in FP at
+3s: AuM W8A16 .001 vs AST .001; AuM dynamic .044 vs AST .005; AuM static
+.145 vs AST .006. AuM's weaker FP baseline does not make it fragile to
+weight quantization, and per-input scaling cuts its flips by 70%: the
+static-scale effect is not just a degraded model failing at random.
+(Caveat: AuM's dynamic flips are still ~9x AST's at 3s, small in net
+accuracy because flips both ways roughly cancel.)
+
+**What the paper can now claim.** Past its ~1s training length, AuM
+loses 3–5pp more than AST under standard static per-tensor W8A8
+(calibrated at native length), on pre-registered fresh clips. It comes
+from a single site, the activation entering out_proj. Computing that
+scale per input removes it. The cost is modest next to AuM's
+full-precision length cliff (94% native to 63% at 3s), which remains the
+larger finding.
+
 ## 2026-12-25 — Phase 8 step 4 PRE-REGISTRATION: confirmation on 700 fresh clips (written and committed before the run)
 
 **Why.** The per-tensor W8A8 length effect was found by looking across 12

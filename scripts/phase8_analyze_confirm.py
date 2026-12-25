@@ -10,6 +10,7 @@ paddings at each length; x 3 calibration seeds for the pooled static
 condition); 95% percentile CI from 10,000 bootstrap resamples of the 700
 source clips (paired: the same resample for every quantity in a contrast).
 """
+import gzip
 import json
 from collections import defaultdict
 from pathlib import Path
@@ -25,7 +26,9 @@ PT = "w8a8_per_tensor"
 
 
 def load(job):
-    return [json.loads(l) for l in open(R / f"phase8_confirm_{job}.jsonl")]
+    p = R / f"phase8_confirm_{job}.jsonl"
+    f = open(p) if p.exists() else gzip.open(str(p) + ".gz", "rt")  # committed gzipped (159 MB raw)
+    return [json.loads(l) for l in f]
 
 
 def acc_by_clip(rs):
