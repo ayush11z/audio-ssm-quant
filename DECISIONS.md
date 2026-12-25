@@ -2,14 +2,19 @@
 
 Every design choice and deviation from the project brief, with the reason. Newest entries at the top.
 
-## 2026-12-25 — Phase 8 step 5 RESULTS: the quantizer does not get worse with length, AuM gets more sensitive; a one-line static fix works
+## 2026-12-25 — Phase 8 step 5 RESULTS: static/per-input error ratio is flat (~2x) across length; per-input scale at out_proj fixes it; 99.99th-pct static fix is partial
+
+**Corrections applied after review (same day, before reporting):** the
+first version of this entry overclaimed in three places; fixed inline
+below and marked [corrected].
 
 `results/phase8_mech_*.jsonl.gz`; `scripts/phase8_analyze_mech.py` ->
 `results/phase8_mech_summary.json`. Same 700 fresh clips. Reproducibility:
 only_out_proj seed 0 re-run here vs step 4 differs by 0.0–0.2pp.
 
-**(a) Mechanism: outlier-dominated scale, length-invariant error;
-length raises sensitivity.** At out_proj's input (max calibration, only
+**(a) Mechanism [corrected]: outlier-dominated scale; the static/per-input
+error RATIO is flat with length (both absolute errors rise modestly);
+AuM's sensitivity rises with length.** At out_proj's input (max calibration, only
 out_proj quantized), per item and block:
 
 | seed 0 | native | 2s | 3s | 5s |
@@ -30,15 +35,36 @@ under half the calibrated range), a flat error ratio (yes), and seed
 differences in static error tracking seed differences in drop (yes: seed 1
 has the highest static error at every length, .114/.123/.130/.138 vs
 .108–.110 at native, and the largest drop in both clip sets). **Supported.**
-So the static max-calibrated scale is about 2x too coarse at every length,
-including native; what changes with length is AuM: the same-size
-perturbation flips 2% of correct items at native and 12% at 3s. The
+So the static max-calibrated scale is about 2x too coarse relative to a
+per-input scale at every length, including native. The absolute static
+error does rise with length (+14% native to 3s), so "length-invariant
+error" would be wrong; the length effect is mostly sensitivity: flips
+among FP-correct items go 2% -> 12% for a 14% larger error. Independent
+evidence that sensitivity rises: step 4's *dynamic* (small-error) flip
+rates also climb, .003/.016/.044/.092 at native/2/3/5s. The seed match
+(seed 1 highest static error and largest drop) is ordinal on n=3:
+consistent, not confirmation. Accuracy-matched check (exploratory): AST at
+5s (FP .850) loses .005 to static W8A8; AuM at 2s (FP .861) loses .035, so
+the extra sensitivity is not explained by baseline accuracy alone. The
 per-item error gap predicts flips only weakly (AUC .55–.60 at 2–5s;
 .65–.80 at native, few flips). Per block, typical inputs use 8–91% of the
 range (blocks 1 and 20 lowest, about .1–.3); no single block stands out by
-length. Unverified oddity: in blocks 2 and 3 the out_proj input is
-exactly zero for every item (and dt_proj's input in 17/24 blocks);
-check against the checkpoint before mentioning it.
+length. [corrected] Blocks 2 and 3: the logged ratio is 0 but static and dynamic
+errors are equal and nonzero, which is inconsistent: a stats artifact
+(probably denormal arithmetic, see below), not "exactly zero" inputs.
+Excluding them changes nothing: ratio .49/.46/.44/.44, error ratio
+2.03/2.08/2.10/2.10 at native/2/3/5s (seed 0).
+
+**Checkpoint finding (CPU check on the raw .pth, no quantization):** in
+17/24 blocks (all but 12, 15–21) the Δ rows of x_proj (first dt_rank=48
+rows) have abs-max 2.4e-38, i.e. decayed to the float32 denormal floor.
+So in those blocks Δ = softplus(dt_proj.bias): constant, input-
+independent. B/C rows are also ~0 in blocks 2, 3, 4, 7 (and 1e-5 in 22,
+23). AuM-Base's "selective" scan is input-dependent in only 7 of 24
+blocks. This explains why quantizing dt_proj's input costs nothing, and it
+matters for reading Phase 4's Δ result (Δ there is mostly a quantized
+constant per channel). To be checked before the paper uses it: whether
+the paper's Phase 4 Δ statements need rewording in this light.
 
 **(b) Static fixes, out_proj only quantized** (AuM drop vs W8A16):
 - Length-matched static calibration: 2s +.032, 3s +.033 [.022,.044]:
@@ -54,9 +80,10 @@ check against the checkpoint before mentioning it.
   [−.003,.007], 3s +.001 [−.005,.008]. **Recovers fully** (criterion met);
   AuM gain over full static: 2s +.031, 3s +.046.
 - **p9999out** (fully static, 99.99th pct at out_proj; seed 0): 2s +.008
-  [.002,.015], 3s −.004 [−.012,.004]. Criterion met at 3s, **not at 2s**
-  (a residual 0.8pp; step 4 seed 0 had +.028). Removes ~70% at 2s and all
-  of it at 3s, with no runtime cost.
+  [.002,.015], 3s −.004 [−.012,.004]. [corrected] **Fails the
+  pre-registered criterion** (2s CI excludes 0), seed 0 only, and the
+  neighbouring 99.9 setting is 3x worse than no fix: a partial,
+  fragile static mitigation, not "the fix".
 - p999out: worse than doing nothing (3s +.122).
 
 **Caveats.** Percentile choice: two values tried on the evaluation clips
@@ -72,8 +99,10 @@ mechanism: the calibrated scale is outlier-dominated (inputs typically use
 under half its range, so 8-bit error is 2x the per-input error) at every
 length; length makes AuM more sensitive to that fixed-size error rather
 than making the error larger. That is why length-matched calibration does
-not help. (3) Two fixes at one site: a per-input scale (full recovery) or
-fully static 99.99th-percentile calibration (most or all of it).
+not help. (3) One fix that passed its pre-registered test: a per-input scale at
+out_proj's input only (full recovery, 3 seeds). Fully static 99.99th-pct
+calibration there is a partial mitigation (fails at 2s, one seed,
+sensitive to the percentile).
 
 ## 2026-12-25 — Phase 8 step 5 PRE-REGISTRATION: why the static scale fails at out_proj, and a deployable fix (written before the run)
 
