@@ -75,17 +75,37 @@ SLOTS = ("in_proj", "x_proj", "dt_proj", "out_proj", "head")
 for _s in SLOTS:
     CONDITIONS[f"w8a8_per_tensor_only_{_s}"] = (W8, A8T)
     CONDITIONS[f"w8a8_per_tensor_without_{_s}"] = (W8, A8T)  # leave-one-out
+# Step 5 (DECISIONS.md 2026-12-25, mechanism + fix), AuM only:
+#  - _only_out_proj_p999/_p9999: static out_proj-input scale from the 99.9th /
+#    99.99th percentile of |x| over the calibration set instead of its max.
+#  - _dynout: every activation static per-tensor except out_proj's input,
+#    which gets a per-input (dynamic) per-tensor scale.
+#  - _p999out/_p9999out: every activation static, out_proj's from the percentile.
+for _c in ("only_out_proj_p999", "only_out_proj_p9999", "dynout", "p999out", "p9999out"):
+    CONDITIONS[f"w8a8_per_tensor_{_c}"] = (W8, A8T)
 
 
 def cond_mode(cond):
-    """(dynamic, active_slots) for a condition; active_slots None = all."""
-    if cond == "w8a8_per_tensor_dynamic":
-        return True, None
-    if cond.startswith("w8a8_per_tensor_only_"):
-        return False, {cond[len("w8a8_per_tensor_only_"):]}
-    if cond.startswith("w8a8_per_tensor_without_"):
-        return False, set(SLOTS) - {cond[len("w8a8_per_tensor_without_"):]}
-    return False, None
+    """(dyn_slots, active_slots, oproj_percentile) for a condition.
+    dyn_slots: slots whose static scale is replaced by a per-input one;
+    active_slots None = all; oproj_percentile None = max calibration."""
+    c = cond[len("w8a8_per_tensor_"):] if cond.startswith("w8a8_per_tensor_") else ""
+    pct = None
+    if c in ("p999out", "p9999out"):
+        return set(), None, {"p999out": 99.9, "p9999out": 99.99}[c]
+    for tag, p in (("_p9999", 99.99), ("_p999", 99.9)):
+        if c.endswith(tag):
+            pct, c = p, c[: -len(tag)]
+            break
+    if c == "dynamic":
+        return set(SLOTS), None, None
+    if c == "dynout":
+        return {"out_proj"}, None, None
+    if c.startswith("only_"):
+        return set(), {c[len("only_"):]}, pct
+    if c.startswith("without_"):
+        return set(), set(SLOTS) - {c[len("without_"):]}, pct
+    return set(), None, pct
 
 
 def calibration_fbanks(seed=0, length=None, padding=None, bg=None):
@@ -117,9 +137,13 @@ import ssmquant.models.aum_quantized_mamba as _aqm  # noqa: E402
 import ssmquant.quant.apply as _apply  # noqa: E402
 
 STATS = None
-DYNAMIC = False        # step 4: ignore the calibrated scale, use the tensor's own abs-max
+DYN_SLOTS = set()      # step 4/5: slots whose calibrated scale is replaced by the tensor's own abs-max
 ACTIVE_SLOTS = None    # step 4: None = quantize every activation; else only these slots
 CUR_SLOT = None        # set while AuM's Mamba core is quantizing one of its four slots
+CUR_LAYER = None       # step 5: index of the Mamba block being run (set by _slot_core)
+LAYER_OF = {}          # id(mamba module) -> block index, refreshed whenever AuM rebuilds
+PCT_COLLECT = None     # step 5: {layer: [|x| subsamples]} for out_proj during calibration
+MAMBA_SLOTS = ("in_proj", "x_proj", "dt_proj", "out_proj")
 _orig_fq = _apply.fake_quantize
 _orig_core = _aqm._bimamba_v1_forward_core
 
@@ -129,8 +153,14 @@ def _slot_core(mamba, hidden_states, q):
     # slot name so _counting_fq knows which one it is quantizing. Any
     # activation fake_quantize call outside this (AuM's head hook, every
     # AST Linear) is "head" / unslotted.
+    global CUR_LAYER
+    CUR_LAYER = LAYER_OF.get(id(mamba))
+
     def q_tagged(x, dim, slot):
         global CUR_SLOT
+        if PCT_COLLECT is not None and slot == "out_proj":
+            a = x.detach().abs().flatten().float()
+            PCT_COLLECT.setdefault(CUR_LAYER, []).append(a[:: max(1, a.numel() // 20000)].cpu())
         CUR_SLOT = slot
         try:
             return q(x, dim=dim, slot=slot)
@@ -143,9 +173,23 @@ def _counting_fq(x, bits, granularity="per_tensor", dim=0, symmetric=True, scale
     # Only activation quantization comes through here: weights go through
     # fake_quant.fake_quantize via fake_quantize_from_spec, not this name.
     slot = CUR_SLOT or "head"
+    if (STATS is not None and "layers" in STATS and bits and granularity == "per_tensor"
+            and scale is not None and slot in MAMBA_SLOTS):
+        # Step 5: per-layer range and error at this entry point, whether or
+        # not it is quantized in this condition. ratio = this input's abs-max
+        # over the calibrated range; err = ||Q(x) - x|| / ||x|| with the
+        # calibrated scale vs with x's own (dynamic) scale.
+        xd = x.detach().float()
+        qmax = 2 ** (bits - 1) - 1
+        sc = torch.as_tensor(scale, device=x.device).float()
+        nx = xd.norm().clamp(min=1e-12)
+        es = float((_orig_fq(xd, bits, scale=sc) - xd).norm() / nx)
+        ed = float((_orig_fq(xd, bits) - xd).norm() / nx)
+        ratio = float(xd.abs().max() / (sc * qmax))
+        STATS["layers"].setdefault(slot, {})[CUR_LAYER] = [round(ratio, 4), round(es, 5), round(ed, 5)]
     if ACTIVE_SLOTS is not None and slot not in ACTIVE_SLOTS:
         return x
-    if DYNAMIC and granularity == "per_tensor":
+    if slot in DYN_SLOTS and granularity == "per_tensor":
         scale = None  # fake_quantize computes it from x itself
         if STATS is not None:
             STATS["calls"] += 1
@@ -210,10 +254,24 @@ class AuMQ(AuM):
         if self.w is not None and self.a.get("granularity") == "per_tensor":
             # Calibrate on a model built at the calibration inputs' length
             # (native, as in Phase 3, unless length-matched calibration).
+            global PCT_COLLECT, LAYER_OF
             super().set_frames(calib[0].shape[0])
+            LAYER_OF = {id(m): i for i, m in enumerate(_aqm._iter_bimamba_v1_modules(self.model))}
             quantize_linear_weights_(self.model, self.w)
             xs = [((fb - self.MEAN) / (self.STD * 2)).unsqueeze(0).to(device) for fb in calib]
-            self.mamba_scales_by_index = calibrate_bimamba_v1_scales_by_index(self.model, xs, bits=self.a["bits"])
+            pct = cond_mode(cond)[2]
+            PCT_COLLECT = {} if pct is not None else None
+            try:
+                self.mamba_scales_by_index = calibrate_bimamba_v1_scales_by_index(
+                    self.model, xs, bits=self.a["bits"])
+                if pct is not None:
+                    qmax = 2 ** (self.a["bits"] - 1) - 1
+                    assert sorted(PCT_COLLECT) == list(range(len(self.mamba_scales_by_index)))
+                    for i, d in enumerate(self.mamba_scales_by_index):
+                        v = torch.quantile(torch.cat(PCT_COLLECT[i]), pct / 100)
+                        d["out_proj"] = (v.clamp(min=1e-8) / qmax).to(d["out_proj"].device)
+            finally:
+                PCT_COLLECT = None
             head = calibrate_activation_scales(self.model, xs, bits=self.a["bits"])
             assert len(head) == 1, f"expected only the head as an nn.Linear, got {len(head)}"
             self.head_scale = next(iter(head.values()))
@@ -226,7 +284,9 @@ class AuMQ(AuM):
             self._hooks.__exit__(None, None, None)
             self._unpatch(self._patched)
             self._hooks = self._patched = None
+        global LAYER_OF
         super().set_frames(n_frames)
+        LAYER_OF = {id(m): i for i, m in enumerate(_aqm._iter_bimamba_v1_modules(self.model))}
         if self.w is None:
             return  # fp: AuM's own fused forward, identical to step 1
         quantize_linear_weights_(self.model, self.w)
@@ -238,7 +298,7 @@ class AuMQ(AuM):
 
 
 def main():
-    global STATS, DYNAMIC, ACTIVE_SLOTS
+    global STATS, DYN_SLOTS, ACTIVE_SLOTS
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", choices=["ast", "aum"], required=True)
     ap.add_argument("--conditions", nargs="+", default=list(CONDITIONS), choices=list(CONDITIONS))
@@ -250,6 +310,9 @@ def main():
                          "on calibration clips built the same way as the eval inputs")
     ap.add_argument("--clip-stats", action="store_true",
                     help="record per-item activation clipping stats for per-tensor conditions")
+    ap.add_argument("--layer-stats", action="store_true",
+                    help="step 5: record per-layer range ratio and static/dynamic quantization error "
+                         "at every Mamba-block entry point (needs per-tensor calibrated scales)")
     ap.add_argument("--manifest", default=None,
                     help="eval clips (default: the 140 Phase 1 clips); step 4 uses results/phase8_confirm_manifest.json")
     ap.add_argument("--limit", type=int, default=None)
@@ -308,7 +371,7 @@ def main():
     runs = []
     for cond in args.conditions:
         per_tensor = CONDITIONS[cond][1].get("granularity") == "per_tensor"
-        dynamic = cond_mode(cond)[0]
+        dynamic = cond_mode(cond)[0] == set(SLOTS)
         # dynamic never reads its calibrated scales (AuM's patched forward
         # still demands some; seed 0's are passed and ignored): one run, seed None.
         for seed in ([None] if dynamic else args.calib_seeds if per_tensor else [None]):
@@ -333,10 +396,10 @@ def main():
                 cs = 0 if seed is None else seed
                 calib = (calibration_fbanks(cs) if cal[0] == "native"
                          else calibration_fbanks(cs, cal[0], cal[1], bg))
-            DYNAMIC, ACTIVE_SLOTS = False, None
+            DYN_SLOTS, ACTIVE_SLOTS = set(), None
             model = Model(device, cond, calib)
-            DYNAMIC, ACTIVE_SLOTS = cond_mode(cond)
-            record_clip = args.clip_stats and cal is not None
+            DYN_SLOTS, ACTIVE_SLOTS, _ = cond_mode(cond)
+            record_clip = (args.clip_stats or args.layer_stats) and cal is not None
             for L, pad in todo:
                 for pos in ([None] if L == "native" else POSITIONS):
                     t0, correct, n = time.time(), 0, 0
@@ -345,6 +408,8 @@ def main():
                         if (cond, seed, calib_length) + key in done:
                             continue
                         STATS = new_stats() if record_clip else None
+                        if STATS is not None and args.layer_stats:
+                            STATS["layers"] = {}
                         pred = model.predict(inputs[key])
                         st, STATS = STATS, None
                         ok = pred == m["word"]
@@ -362,6 +427,7 @@ def main():
                                 "calls_clipping_frac": st["calls_clipping"] / max(st["calls"], 1),
                                 "max_ratio": st["max_ratio"], "n_quant_calls": st["calls"],
                                 "n_dyn_overrides": st["dyn_overrides"],
+                                **({"layers": st["layers"]} if "layers" in st else {}),
                                 "clip_by_slot": {k: {"frac": v[1] / max(v[0], 1), "max_ratio": v[2]}
                                                  for k, v in st["by_slot"].items()},
                             })

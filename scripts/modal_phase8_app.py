@@ -252,3 +252,28 @@ def regress_check() -> str:
 @app.local_entrypoint()
 def regress():
     print(regress_check.remote())
+
+
+# Step 5: mechanism at out_proj + deployable fixes (DECISIONS.md 2026-12-25, step 5
+# pre-registration). AuM only, same 700 fresh clips; AuM fp/w8a16 and AST rows are step 4's.
+OP = f"{PT}_only_out_proj"
+MECH_JOBS = (
+    [("aum", f"aum_mech_s{s}", ["--conditions", OP, "--calib-seeds", str(s), "--layer-stats"]) for s in (0, 1, 2)]
+    + [("aum", "aum_mech_lenmatched", ["--conditions", OP, "--calib-seeds", "0", "--length-matched-calib"])]
+    + [("aum", f"aum_mech_{p}", ["--conditions", f"{OP}_{p}", "--calib-seeds", "0"]) for p in ("p999", "p9999")]
+    + [("aum", f"aum_fix_dynout_s{s}", ["--conditions", f"{PT}_dynout", "--calib-seeds", str(s)]) for s in (0, 1, 2)]
+    + [("aum", f"aum_fix_{p}out_s0", ["--conditions", f"{PT}_{p}out", "--calib-seeds", "0"]) for p in ("p999", "p9999")]
+)
+
+
+@app.local_entrypoint()
+def mech_smoke():
+    calls = [eval_length_cliff.spawn(m, CONFIRM[:2] + a + ["--limit", "4", "--lengths", "3"],
+                                     f"smoke_mech_{k}.jsonl", QUANT, fresh=True) for m, k, a in MECH_JOBS]
+    print("return codes:", [c.get() for c in calls])
+
+
+@app.local_entrypoint()
+def mech():
+    calls = [eval_length_cliff.spawn(m, CONFIRM + a, f"phase8_mech_{k}.jsonl", QUANT) for m, k, a in MECH_JOBS]
+    print("return codes:", [c.get() for c in calls])

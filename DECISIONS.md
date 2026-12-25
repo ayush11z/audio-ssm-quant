@@ -2,6 +2,46 @@
 
 Every design choice and deviation from the project brief, with the reason. Newest entries at the top.
 
+## 2026-12-25 — Phase 8 step 5 PRE-REGISTRATION: why the static scale fails at out_proj, and a deployable fix (written before the run)
+
+AuM only, the same 700 fresh clips and inputs as step 4 (AuM fp/w8a16 and
+all AST rows are reused from step 4). Jobs: `modal_phase8_app.py::mech`.
+Smoke-checked: layer stats present for all 24 blocks; percentile and
+dynout conditions run. Side observation from the smoke: in 17/24 blocks
+dt_proj's input is exactly zero (zero range, zero error), which is why
+quantizing dt_proj costs nothing; not pursued here.
+
+**(a) Mechanism: per-layer range and error at out_proj** (only_out_proj,
+seeds 0/1/2, `--layer-stats`). Per item and block: ratio = input abs-max /
+calibrated range; e_s, e_d = relative L2 quantization error with the
+calibrated vs the input's own scale. Two candidate explanations, with the
+prediction each makes, fixed now:
+- *Range mismatch:* at 2–3s, out_proj inputs (in some blocks) fall well
+  below the native-calibrated range. Predicts: median ratio decreases with
+  length, e_s/e_d increases with length, and per item, a larger e_s − e_d
+  predicts flipping to wrong (among FP-correct items).
+- *Outlier-dominated scale:* the calibrated max is set by rare outliers at
+  every length. Predicts: ratio well below 1 already at native and ~flat
+  across length; e_s/e_d ~flat; and seed differences in e_s track the seed
+  differences in accuracy drop (seed 1 largest).
+Both can hold partly; we report the numbers either way.
+
+**(b) Static fixes, out_proj only quantized:**
+- *Length-matched static calibration* (seed 0, per length x padding):
+  tests whether the right static range suffices.
+- *Percentile calibration* (99.9th, 99.99th pct of |x| over the
+  calibration set, native length, seed 0): the standard outlier remedy.
+Criterion for "fixes it": the AuM drop vs W8A16 at 3s falls to CI
+including 0 (step 4: only_out_proj static +.039 [.027,.050]).
+
+**(c) Deployable recipe, all activations quantized** (excess drop vs AST
+static per-tensor from step 4, seeds pooled where available):
+- *dynout* (seeds 0/1/2): static per-tensor everywhere, per-input scale
+  only at out_proj's input. "Recovers" iff excess at 2s and 3s has CI
+  including 0 (step 4 full static: +.033, +.047).
+- *p999out / p9999out* (seed 0): fully static, out_proj from percentile.
+  Same criterion, seed 0 only (compared to step 4 seed 0: +.028, +.034).
+
 ## 2026-12-25 — Phase 8 step 4 RESULTS: replicated on fresh clips; the cause is the static scale at out_proj's input
 
 `results/phase8_confirm_*.jsonl.gz` (22 jobs x 13,300 rows, gzipped);
