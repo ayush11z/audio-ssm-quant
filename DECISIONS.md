@@ -2,6 +2,50 @@
 
 Every design choice and deviation from the project brief, with the reason. Newest entries at the top.
 
+## 2026-12-27 — Phase 8 step 6 RESULTS: the FP length cliff is NOT a position-embedding artifact; it comes from processing a longer sequence; 1.28s windowed inference removes it
+
+`results/phase8_pos_*.jsonl.gz`; `scripts/phase8_analyze_posembed.py` ->
+`results/phase8_posembed_summary.json`. 700 fresh clips, AuM FP.
+
+| variant | native | 2s | 3s | 5s | 10s |
+|---|---|---|---|---|---|
+| resample (as released) | .944 | .861 | .627 | .257 | .091 |
+| tile | .944 | .850 | .625 | .240 | .093 |
+| oracle_tile | .944 | .863 | .627 | .243 | .095 |
+| timemean (no time position) | .946 | .864 | .643 | .273 | .111 |
+| chunk_max (1.28s windows) | .944 | .909 | .901 | .902 | .898 |
+| chunk_mean | .944 | .860 | .850 | .773 | .587 |
+
+**Primary (pre-registered): "not the position embeddings."** oracle_tile
+minus resample at 3s: +.001 [−.010,.011] (threshold for "artifact" was
+≥.786 with CI > 0). Giving the word's tokens exactly their native
+embeddings changes nothing at any length (|diff| ≤ .014).
+
+**Secondary.**
+- AuM barely uses time position at all: removing it (timemean) costs
+  nothing at native (+.001 [−.007,.010]) and slightly *helps* at 3–10s
+  (+.015 to +.020, CIs > 0).
+- **Windowed inference avoids the cliff entirely:** chunk_max holds
+  .90 from 2s to 10s (vs .091 at 10s as released), on both paddings
+  (noise .867–.883, fbankpad .929–.935). Mean-logit aggregation is worse
+  at long lengths (.587 at 10s: empty windows dilute the average).
+  Caveat: chunking with max-softmax is a keyword-spotting decision rule
+  that suits this task (one word per clip); it is a workaround, not a
+  property of the model.
+- So the same weights classify the word correctly when they see it in a
+  native-length sequence, and fail when the same word sits in a longer
+  sequence. The cause is in how AuM processes the longer token sequence
+  (the bidirectional scans and the middle class token's aggregation over
+  more tokens; with frequency-major order the distance between frequency
+  bands of the same frame also grows with T). Which of these is open.
+
+**What the paper can now claim.** AuM's length cliff is a property of
+sequence processing, not of position-embedding interpolation (the
+obvious alternative, now ruled out by a pre-registered test). AuM is
+trained on ~1s and does not extrapolate in sequence length, though it
+barely uses absolute time position. Windowed inference at the training
+length fully restores ~90% accuracy out to 10s.
+
 ## 2026-12-25 — Phase 8 step 6 PRE-REGISTRATION: is AuM's FP length cliff a position-embedding artifact? (written before the run)
 
 **Why.** The paper's headline is AuM's full-precision collapse with length
