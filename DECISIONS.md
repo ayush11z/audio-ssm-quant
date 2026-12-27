@@ -2,6 +2,32 @@
 
 Every design choice and deviation from the project brief, with the reason. Newest entries at the top.
 
+## 2026-12-27 — Phase 8 step 8 RESULTS (8c, 8d): the quantization × length effect replicates on a second checkpoint; per-input out_proj scale removes most but not all of it there
+
+**8c. Base scratch→SPC, 700 clips, pooled over padding × position (%):**
+
+| | native | 2 s | 3 s | 5 s |
+|---|---|---|---|---|
+| FP | 93.4 | 83.9 | 56.9 | 19.1 |
+| W8A16 | 93.4 | 83.9 | 56.9 | 19.1 |
+| static W8A8 (3 seeds) | 93.3 | 82.6 | 52.8 | 16.5 |
+| only out_proj quantized (s0) | 92.9 | 82.8 | 52.4 | 16.4 |
+| dynout (s0) | 93.0 | 83.8 | 55.6 | 18.8 |
+
+Excess drop over AST (static, seeds pooled): native +0.2 [−0.7, 1.1]; 2 s
++1.1 [0.4, 1.7]; 3 s **+3.9 [3.0, 4.8]**; 5 s +2.1 [1.2, 3.1].
+- H8c-1 **pass**. Same shape as the paper checkpoint (+0.7 / +3.3 / +4.7 / +0.7),
+  smaller at 2 s.
+- H8c-2 **pass**: quantizing only out_proj's input gives ≥ the whole static drop
+  (share 1.09 at 3 s; excess +4.3 [3.3, 5.3]).
+- H8c-3 **fail, narrowly**: dynout excess at 3 s +1.1 [0.5, 1.9] (> 1 pp, CI
+  excludes 0). It removes ≈ 71% of the excess at 3 s and all of it at 2 s
+  (−0.1) and 5 s (−0.4). In the paper checkpoint it removed all of it. The
+  paper must say "most" for this checkpoint.
+
+**8d. FP at 10 s on the 700 fresh clips:** AST 72.9, AuM (base AudioSet) 9.1.
+(140-clip numbers were 74.5 and 9.5.) The paper's 10 s numbers switch to these.
+
 ## 2026-12-27 — Phase 8 step 8 RESULTS (8a, 8b): the damage is created in a narrow band of blocks, a different band in each checkpoint, and it is written into the class token
 
 Data `results/phase8_s8_{drop,patch}_*.jsonl.gz`, summary
@@ -41,7 +67,7 @@ LONG 71.1 (3 s) / 31.0 (5 s).
 
 Common to both checkpoints: the error is created in a short band of blocks
 (3–7 / 17–20), it is the class token that acquires it (class-token patching
-alone recovers ≥ 0.97 at the end of the band in both), and the word tokens'
+alone recovers ≥ 0.96 at the end of the band in both: 0.968 / 0.995 at block 7 in base-scratch; 0.885 / 0.872 at block 19 and 1.0 from block 20 in base-AudioSet), and the word tokens'
 own representations matter little (word-only recovery ≤ 0.44).
 
 ## 2026-12-27 — Phase 8 step 8 PRE-REGISTRATION: causal token-drop control, second-checkpoint patching, quantization on a second checkpoint (written before the run)
