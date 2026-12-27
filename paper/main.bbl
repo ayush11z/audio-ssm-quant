@@ -1,0 +1,98 @@
+\begin{thebibliography}{12}
+\providecommand{\natexlab}[1]{#1}
+\providecommand{\url}[1]{\texttt{#1}}
+\expandafter\ifx\csname urlstyle\endcsname\relax
+  \providecommand{\doi}[1]{doi: #1}\else
+  \providecommand{\doi}{doi: \begingroup \urlstyle{rm}\Url}\fi
+
+\bibitem[Ben-Kish et~al.(2025)Ben-Kish, Zimerman, Abu-Hussein, Cohen,
+  Globerson, Wolf, and Giryes]{benkish2025decimamba}
+Assaf Ben-Kish, Itamar Zimerman, Shady Abu-Hussein, Nadav Cohen, Amir
+  Globerson, Lior Wolf, and Raja Giryes.
+\newblock {DeciMamba}: Exploring the length extrapolation potential of {Mamba}.
+\newblock In \emph{International Conference on Learning Representations
+  (ICLR)}, 2025.
+\newblock arXiv:2406.14528.
+
+\bibitem[Chen et~al.(2024)Chen, Zhang, Hu, Han, Liu, and Sun]{chen2024stuffed}
+Yingfa Chen, Xinrong Zhang, Shengding Hu, Xu~Han, Zhiyuan Liu, and Maosong Sun.
+\newblock Stuffed {Mamba}: Oversized states lead to the inability to forget.
+\newblock \emph{arXiv preprint arXiv:2410.07145}, 2024.
+
+\bibitem[Chiang et~al.(2025{\natexlab{a}})Chiang, Chang, Frumkin, Wu,
+  Abdelfattah, and Marculescu]{chiang2025quamba2}
+Hung-Yueh Chiang, Chi-Chih Chang, Natalia Frumkin, Kai-Chiang Wu, Mohamed~S.
+  Abdelfattah, and Diana Marculescu.
+\newblock {Quamba2}: A robust and scalable post-training quantization framework
+  for selective state space models.
+\newblock In \emph{International Conference on Machine Learning (ICML)},
+  2025{\natexlab{a}}.
+\newblock arXiv:2503.22879.
+
+\bibitem[Chiang et~al.(2025{\natexlab{b}})Chiang, Chang, Frumkin, Wu, and
+  Marculescu]{chiang2025quamba}
+Hung-Yueh Chiang, Chi-Chih Chang, Natalia Frumkin, Kai-Chiang Wu, and Diana
+  Marculescu.
+\newblock {Quamba}: A post-training quantization recipe for selective state
+  space models.
+\newblock In \emph{International Conference on Learning Representations
+  (ICLR)}, 2025{\natexlab{b}}.
+\newblock arXiv:2410.13229.
+
+\bibitem[Erol et~al.(2024)Erol, Senocak, Feng, and Chung]{erol2024aum}
+Mehmet~Hamza Erol, Arda Senocak, Jiu Feng, and Joon~Son Chung.
+\newblock Audio mamba: Bidirectional state space model for audio representation
+  learning.
+\newblock \emph{arXiv preprint arXiv:2406.03344}, 2024.
+
+\bibitem[Frantar et~al.(2023)Frantar, Ashkboos, Hoefler, and
+  Alistarh]{frantar2023gptq}
+Elias Frantar, Saleh Ashkboos, Torsten Hoefler, and Dan Alistarh.
+\newblock {GPTQ}: Accurate post-training quantization for generative
+  pre-trained transformers.
+\newblock In \emph{International Conference on Learning Representations
+  (ICLR)}, 2023.
+\newblock arXiv:2210.17323.
+
+\bibitem[Gong et~al.(2021)Gong, Chung, and Glass]{gong2021ast}
+Yuan Gong, Yu-An Chung, and James Glass.
+\newblock {AST}: Audio spectrogram transformer.
+\newblock In \emph{Interspeech}, 2021.
+\newblock arXiv:2104.01778.
+
+\bibitem[Gu and Dao(2023)]{gu2023mamba}
+Albert Gu and Tri Dao.
+\newblock Mamba: Linear-time sequence modeling with selective state spaces.
+\newblock \emph{arXiv preprint arXiv:2312.00752}, 2023.
+
+\bibitem[Loshchilov and Hutter(2019)]{loshchilov2019adamw}
+Ilya Loshchilov and Frank Hutter.
+\newblock Decoupled weight decay regularization.
+\newblock In \emph{International Conference on Learning Representations
+  (ICLR)}, 2019.
+\newblock arXiv:1711.05101.
+
+\bibitem[Warden(2018)]{warden2018speechcommands}
+Pete Warden.
+\newblock Speech commands: A dataset for limited-vocabulary speech recognition.
+\newblock \emph{arXiv preprint arXiv:1804.03209}, 2018.
+
+\bibitem[Xu et~al.(2025)Xu, Yue, Hu, Yuan, Jiang, Chen, Yu, Xu, Zhou, and
+  Yang]{xu2025mambaquant}
+Zukang Xu, Yuxuan Yue, Xing Hu, Zhihang Yuan, Zixu Jiang, Zhixuan Chen,
+  Jiangyong Yu, Chen Xu, Sifan Zhou, and Dawei Yang.
+\newblock {MambaQuant}: Quantizing the mamba family with variance aligned
+  rotation methods.
+\newblock In \emph{International Conference on Learning Representations
+  (ICLR)}, 2025.
+\newblock arXiv:2501.13484.
+
+\bibitem[Zhu et~al.(2024)Zhu, Liao, Zhang, Wang, Liu, and Wang]{zhu2024vim}
+Lianghui Zhu, Bencheng Liao, Qian Zhang, Xinlong Wang, Wenyu Liu, and Xinggang
+  Wang.
+\newblock Vision {Mamba}: Efficient visual representation learning with
+  bidirectional state space model.
+\newblock In \emph{International Conference on Machine Learning (ICML)}, 2024.
+\newblock arXiv:2401.09417.
+
+\end{thebibliography}

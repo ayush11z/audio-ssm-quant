@@ -1,0 +1,298 @@
+"""Modal app for Phase 8 (see DECISIONS.md 2026-12-21).
+
+Reuses Phase 4's proven image recipe and data volume (checkpoint + Speech
+Commands archive are already on it from Phase 4's setup_data). Unlike
+Phase 4, this repo's own src/ and scripts/ are mounted from the local
+checkout at run time (add_local_dir), so a run always uses the code on
+disk here -- no REPO_COMMIT pin to forget to bump.
+
+Usage (from the repo root):
+    modal run scripts/modal_phase8_app.py::smoke         # 4 clips, 2s, both models
+    modal run scripts/modal_phase8_app.py::length_cliff  # full experiment 1, both models in parallel
+    modal run scripts/modal_phase8_app.py::quant_smoke   # step 2 smoke: 4 clips, 2s, all 5 conditions
+    modal run scripts/modal_phase8_app.py::quant_length  # step 2: PTQ grid at 2/3/5s
+    modal volume get audio-ssm-quant-data results_phase8/ results/
+"""
+from pathlib import Path
+
+import modal
+
+LOCAL = Path(__file__).resolve().parent.parent
+app = modal.App("audio-ssm-quant-phase8")
+volume = modal.Volume.from_name("audio-ssm-quant-data")
+VOL = "/vol"
+REPO = "/root/audio-ssm-quant"
+GPU = "L4"
+BASE_COMMIT = "f8b9be5"  # only used for the image's base checkout; src/scripts are overlaid from local
+
+image = (
+    modal.Image.from_registry("nvidia/cuda:11.8.0-devel-ubuntu22.04", add_python="3.10")
+    .apt_install("git", "wget")
+    .pip_install("setuptools==69.5.1", "wheel", "ninja", "packaging", "gdown", "soundfile")
+    .pip_install("torch==2.1.1", "torchvision==0.16.1", "torchaudio==2.1.1",
+                 index_url="https://download.pytorch.org/whl/cu118")
+    .run_commands("pip install -v causal_conv1d==1.1.3.post1 --no-build-isolation",
+                  "pip install -v mamba_ssm==1.1.3.post1 --no-build-isolation", gpu=GPU)
+    .run_commands(
+        f"git clone -q https://github.com/ayush11z/audio-ssm-quant.git {REPO} && "
+        f"cd {REPO} && git checkout -q {BASE_COMMIT}",
+        f"cd {REPO} && mkdir -p third_party && "
+        f"git clone -q https://github.com/mhamzaerol/Audio-Mamba-AuM.git third_party/Audio-Mamba-AuM",
+    )
+    # AuM's requirements.txt must install before anything imports mamba_ssm (DECISIONS.md).
+    .run_commands(f"pip install -r {REPO}/third_party/Audio-Mamba-AuM/requirements.txt")
+    .run_commands(
+        "SITE=$(python3 -c 'import mamba_ssm, os; print(os.path.dirname(mamba_ssm.__file__))') && "
+        f"cp -r {REPO}/third_party/Audio-Mamba-AuM/vim-mamba_ssm/mamba_ssm/* $SITE/"
+    )
+    .run_commands(f"cd {REPO} && pip install -e .")
+    .add_local_dir(LOCAL / "src", f"{REPO}/src")
+    .add_local_dir(LOCAL / "scripts", f"{REPO}/scripts", ignore=["__pycache__", "nautilus"])
+    .add_local_file(LOCAL / "results" / "phase1_eval_manifest.json", f"{REPO}/results/phase1_eval_manifest.json")
+    .add_local_file(LOCAL / "results" / "phase3_calibration_seed0.json", f"{REPO}/results/phase3_calibration_seed0.json")
+    .add_local_file(LOCAL / "results" / "phase3_calibration_seed1.json", f"{REPO}/results/phase3_calibration_seed1.json")
+    .add_local_file(LOCAL / "results" / "phase3_calibration_seed2.json", f"{REPO}/results/phase3_calibration_seed2.json")
+    .add_local_file(LOCAL / "results" / "phase8_confirm_manifest.json", f"{REPO}/results/phase8_confirm_manifest.json")
+)
+
+
+def _stage():
+    import os
+    import subprocess
+    import time
+    t0 = time.time()
+    ckpt_dir = f"{REPO}/third_party/Audio-Mamba-AuM/exps/speechcommands/models"
+    os.makedirs(ckpt_dir, exist_ok=True)
+    subprocess.run(["cp", f"{VOL}/checkpoint/aum-base_audioset-spc_v2.pth", ckpt_dir], check=True)
+    raw = f"{REPO}/data/raw/SpeechCommands/speech_commands_v0.02"
+    os.makedirs(raw, exist_ok=True)
+    subprocess.run(["tar", "-xzf", f"{VOL}/raw/speech_commands_v0.02.tar.gz", "-C", raw], check=True)
+    print(f"[stage] checkpoint + raw data in {time.time() - t0:.1f}s", flush=True)
+
+
+@app.function(image=image, volumes={VOL: volume}, gpu=GPU, timeout=4 * 3600, memory=16384)
+def eval_length_cliff(model: str, extra_args: list[str], out_name: str,
+                      script: str = "phase8_length_cliff_eval.py", fresh: bool = False) -> int:
+    import os
+    import subprocess
+    _stage()
+    os.makedirs(f"{VOL}/results_phase8", exist_ok=True)
+    out = f"{VOL}/results_phase8/{out_name}"
+    if fresh and os.path.exists(out):
+        os.remove(out)  # the eval scripts resume from an existing file; smoke runs must not
+    try:
+        # Cross-process reproducibility fix (DECISIONS.md 2026-12-23); on for every run from step 4.
+        env = {**os.environ, "PHASE8_DETERMINISTIC": "1", "PYTHONHASHSEED": "0"}
+        r = subprocess.run(["python3", "-u", f"{REPO}/scripts/{script}",
+                            "--model", model, "--out", out, *extra_args], cwd=REPO, env=env)
+    finally:
+        volume.commit()
+    return r.returncode
+
+
+@app.local_entrypoint()
+def smoke():
+    calls = [eval_length_cliff.spawn(m, ["--limit", "4", "--lengths", "2"], f"smoke_{m}.jsonl")
+             for m in ("ast", "aum")]
+    print("return codes:", [c.get() for c in calls])
+
+
+@app.local_entrypoint()
+def length_cliff():
+    calls = [eval_length_cliff.spawn(m, [], f"phase8_{m}_length_cliff_fp.jsonl") for m in ("ast", "aum")]
+    print("return codes:", [c.get() for c in calls])
+
+
+QUANT = "phase8_quant_length_eval.py"
+
+
+@app.local_entrypoint()
+def quant_smoke():
+    calls = [eval_length_cliff.spawn(m, ["--limit", "4", "--lengths", "2"], f"smoke_quant_{m}.jsonl", QUANT)
+             for m in ("ast", "aum")]
+    print("return codes:", [c.get() for c in calls])
+
+
+@app.local_entrypoint()
+def quant_length():
+    calls = [eval_length_cliff.spawn(m, [], f"phase8_{m}_quant_length.jsonl", QUANT) for m in ("ast", "aum")]
+    print("return codes:", [c.get() for c in calls])
+
+
+# Step 3: per-tensor W8A8 only -- (a) calibration seeds 0/1/2 at native
+# length, (b) length-matched calibration (seed 0); both with clipping stats.
+CAL_RUNS = {
+    "seeds": ["--conditions", "w8a8_per_tensor", "--calib-seeds", "0", "1", "2", "--clip-stats"],
+    "lenmatched": ["--conditions", "w8a8_per_tensor", "--length-matched-calib", "--clip-stats"],
+}
+
+
+@app.local_entrypoint()
+def calib_smoke():
+    calls = [eval_length_cliff.spawn(m, a + ["--limit", "4", "--lengths", "2"], f"smoke_calib_{k}_{m}.jsonl", QUANT)
+             for m in ("ast", "aum") for k, a in CAL_RUNS.items()]
+    print("return codes:", [c.get() for c in calls])
+
+
+@app.local_entrypoint()
+def calib():
+    calls = [eval_length_cliff.spawn(m, a, f"phase8_{m}_calib_{k}.jsonl", QUANT)
+             for m in ("ast", "aum") for k, a in CAL_RUNS.items()]
+    print("return codes:", [c.get() for c in calls])
+
+
+@app.function(image=image, volumes={VOL: volume}, gpu=GPU, timeout=3600)
+def determinism_check() -> str:
+    """AuM W8A8 per-tensor seed 0 at 3/5s: twice in one process (duplicate
+    seed => two model instances, rows written in order) and once more in a
+    second process, same container. Separates within-process, cross-process
+    and cross-container nondeterminism."""
+    import os
+    import subprocess
+    _stage()
+    os.makedirs(f"{VOL}/results_phase8", exist_ok=True)
+    base = ["python3", "-u", f"{REPO}/scripts/{QUANT}", "--model", "aum", "--conditions", "w8a8_per_tensor",
+            "--lengths", "3", "5"]
+    for out, seeds in [("det_inproc.jsonl", ["0", "0"]), ("det_proc2.jsonl", ["0"])]:
+        p = f"{VOL}/results_phase8/{out}"
+        if os.path.exists(p):
+            os.remove(p)
+        subprocess.run(base + ["--calib-seeds", *seeds, "--out", p], cwd=REPO, check=True)
+    subprocess.run(["nvidia-smi", "--query-gpu=name,driver_version", "--format=csv"])
+    volume.commit()
+    return "ok"
+
+
+@app.local_entrypoint()
+def determinism():
+    print(determinism_check.remote())
+
+
+@app.function(image=image, volumes={VOL: volume}, gpu=GPU, timeout=3600)
+def determinism_check2() -> str:
+    """Same as determinism_check but two separate processes with
+    PHASE8_DETERMINISTIC=1, 3s only."""
+    import os
+    import subprocess
+    _stage()
+    env = {**os.environ, "PHASE8_DETERMINISTIC": "1", "PYTHONHASHSEED": "0"}
+    for out in ("det_d1.jsonl", "det_d2.jsonl"):
+        p = f"{VOL}/results_phase8/{out}"
+        if os.path.exists(p):
+            os.remove(p)
+        subprocess.run(["python3", "-u", f"{REPO}/scripts/{QUANT}", "--model", "aum", "--conditions",
+                        "w8a8_per_tensor", "--lengths", "3", "--calib-seeds", "0", "--out", p],
+                       cwd=REPO, check=True, env=env)
+    volume.commit()
+    return "ok"
+
+
+@app.local_entrypoint()
+def determinism2():
+    print(determinism_check2.remote())
+
+
+# Step 4: pre-registered confirmation on 700 fresh clips (DECISIONS.md 2026-12-25).
+# One container per (model, condition[, seed]) so they run in parallel.
+CONFIRM = ["--manifest", "results/phase8_confirm_manifest.json", "--lengths", "2", "3", "5"]
+PT = "w8a8_per_tensor"
+SLOTS = ("in_proj", "x_proj", "dt_proj", "out_proj", "head")
+CONFIRM_JOBS = (
+    [(m, f"{m}_{c}", ["--conditions", c]) for m in ("ast", "aum") for c in ("fp", "w8a16")]
+    + [(m, f"{m}_pt_s{s}", ["--conditions", PT, "--calib-seeds", str(s), "--clip-stats"])
+       for m in ("ast", "aum") for s in (0, 1, 2)]
+    + [(m, f"{m}_dyn", ["--conditions", f"{PT}_dynamic", "--clip-stats"]) for m in ("ast", "aum")]
+    + [("aum", f"aum_only_{sl}", ["--conditions", f"{PT}_only_{sl}", "--calib-seeds", "0", "--clip-stats"])
+       for sl in SLOTS]
+    + [("aum", f"aum_without_{sl}", ["--conditions", f"{PT}_without_{sl}", "--calib-seeds", "0", "--clip-stats"])
+       for sl in SLOTS]
+)
+
+
+@app.local_entrypoint()
+def confirm_smoke():
+    # 4 fresh clips, 3s only, every job's condition, separate files.
+    calls = [eval_length_cliff.spawn(m, CONFIRM[:2] + a + ["--limit", "4", "--lengths", "3"],
+                                     f"smoke_confirm_{k}.jsonl", QUANT, fresh=True) for m, k, a in CONFIRM_JOBS]
+    # Regression: the step-4 instrumentation must leave the old path unchanged.
+    # Old 140 clips, 3s, seed 0, deterministic -> diff against det_d1.jsonl.
+    calls.append(eval_length_cliff.spawn(
+        "aum", ["--conditions", PT, "--lengths", "3", "--calib-seeds", "0"],
+        "regress_det_d1.jsonl", QUANT, fresh=True))
+    print("return codes:", [c.get() for c in calls])
+
+
+@app.local_entrypoint()
+def confirm():
+    calls = [eval_length_cliff.spawn(m, CONFIRM + a, f"phase8_confirm_{k}.jsonl", QUANT) for m, k, a in CONFIRM_JOBS]
+    print("return codes:", [c.get() for c in calls])
+
+
+@app.function(image=image, volumes={VOL: volume}, gpu=GPU, timeout=3600, memory=16384)
+def regress_check() -> str:
+    """Old (8002abd) vs new eval script, same container, deterministic, AuM
+    per-tensor seed 0 at 3s on the 140 clips. old==new isolates the step-4
+    instrumentation; both vs det_d1 measures cross-container drift."""
+    import os
+    import subprocess
+    _stage()
+    env = {**os.environ, "PHASE8_DETERMINISTIC": "1", "PYTHONHASHSEED": "0"}
+    for script, out in (("_regress_old_quant_eval.py", "regress_old.jsonl"), (QUANT, "regress_new.jsonl")):
+        p = f"{VOL}/results_phase8/{out}"
+        if os.path.exists(p):
+            os.remove(p)
+        subprocess.run(["python3", "-u", f"{REPO}/scripts/{script}", "--model", "aum", "--conditions",
+                        "w8a8_per_tensor", "--lengths", "3", "--calib-seeds", "0", "--out", p],
+                       cwd=REPO, check=True, env=env)
+    subprocess.run(["nvidia-smi", "--query-gpu=name,driver_version", "--format=csv"])
+    volume.commit()
+    return "ok"
+
+
+@app.local_entrypoint()
+def regress():
+    print(regress_check.remote())
+
+
+# Step 5: mechanism at out_proj + deployable fixes (DECISIONS.md 2026-12-25, step 5
+# pre-registration). AuM only, same 700 fresh clips; AuM fp/w8a16 and AST rows are step 4's.
+OP = f"{PT}_only_out_proj"
+MECH_JOBS = (
+    [("aum", f"aum_mech_s{s}", ["--conditions", OP, "--calib-seeds", str(s), "--layer-stats"]) for s in (0, 1, 2)]
+    + [("aum", "aum_mech_lenmatched", ["--conditions", OP, "--calib-seeds", "0", "--length-matched-calib"])]
+    + [("aum", f"aum_mech_{p}", ["--conditions", f"{OP}_{p}", "--calib-seeds", "0"]) for p in ("p999", "p9999")]
+    + [("aum", f"aum_fix_dynout_s{s}", ["--conditions", f"{PT}_dynout", "--calib-seeds", str(s)]) for s in (0, 1, 2)]
+    + [("aum", f"aum_fix_{p}out_s0", ["--conditions", f"{PT}_{p}out", "--calib-seeds", "0"]) for p in ("p999", "p9999")]
+)
+
+
+@app.local_entrypoint()
+def mech_smoke():
+    calls = [eval_length_cliff.spawn(m, CONFIRM[:2] + a + ["--limit", "4", "--lengths", "3"],
+                                     f"smoke_mech_{k}.jsonl", QUANT, fresh=True) for m, k, a in MECH_JOBS]
+    print("return codes:", [c.get() for c in calls])
+
+
+@app.local_entrypoint()
+def mech():
+    calls = [eval_length_cliff.spawn(m, CONFIRM + a, f"phase8_mech_{k}.jsonl", QUANT) for m, k, a in MECH_JOBS]
+    print("return codes:", [c.get() for c in calls])
+
+
+# Step 6: position-embedding confound for the FP length cliff (DECISIONS.md 2026-12-25 step 6).
+POS = "phase8_posembed_eval.py"
+POS_JOBS = [("resample", ["resample"]), ("tile", ["tile"]), ("oracle_tile", ["oracle_tile"]),
+            ("timemean", ["timemean"]), ("chunk", ["chunk_max", "chunk_mean"])]
+
+
+@app.local_entrypoint()
+def pos_smoke():
+    calls = [eval_length_cliff.spawn("aum", ["--variants", *v, "--limit", "6", "--lengths", "3"],
+                                     f"smoke_pos_{k}.jsonl", POS, fresh=True) for k, v in POS_JOBS]
+    print("return codes:", [c.get() for c in calls])
+
+
+@app.local_entrypoint()
+def pos():
+    calls = [eval_length_cliff.spawn("aum", ["--variants", *v], f"phase8_pos_{k}.jsonl", POS) for k, v in POS_JOBS]
+    print("return codes:", [c.get() for c in calls])

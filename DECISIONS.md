@@ -2,6 +2,614 @@
 
 Every design choice and deviation from the project brief, with the reason. Newest entries at the top.
 
+## 2026-12-27 — Step 6 checks + corrections to the step 5 checkpoint finding and step 6 wording
+
+**Step 6 checks (existing data).** Oracle wiring: tile and oracle_tile
+predictions identical at position=start (5600/5600, anchor 0), differ at
+middle (1453/5600) and end (761/5600); content tokens 0 / 6–8 / 12–16 at
+3s. **Cleanest single test of "length alone"**: tile, fbankpad, start, so
+the first 8 time patches are the native input with native embeddings and
+only trailing zero-padding tokens are added: .944 / .910 / .759 / .319 /
+.106 at native/2/3/5/10s.
+
+**Wording corrections to step 6:** chunk_max does not "fully restore":
+it is flat at ~.90 (noise .87, fbankpad .93), ~4pp under native; AST was
+never chunked, so no comparison is made. The cliff is "not the position
+embeddings; which component (bidirectional scans, frequency-major token
+interleaving, middle class-token readout) is open"; do not attribute it
+to the SSM scan specifically.
+
+**Checkpoint finding, corrected** (raw .pth, abs-max per block, CPU):
+- Δ is input-independent in 17/24 blocks (all but 12, 15, 17–21; block 16's Δ rows are also 2.4e-38 [corrected 12-27]): both the
+  x_proj Δ rows and dt_proj.weight are 2.4e-38, so Δ = softplus(dt_proj.bias).
+  B/C rows (x_proj rows 48–79) stay nonzero in most of these blocks, so
+  the scan is still input-dependent through B and C; "selective in only 7
+  layers" overstated it.
+- Blocks 2 and 3 are effectively dead whole blocks: in_proj ≤1.1e-4,
+  out_proj ≤2.6e-5, conv1d ≤1e-7, B/C ~0, D ≤3e-3. They pass the residual
+  stream through almost unchanged. This (tiny real activations, scales at
+  the clamp) is the likely reason for their degenerate step 5 stats, not a
+  bug. Blocks 22–23: B/C ~1e-5, in_proj ~3e-3 (nearly dead).
+- A_log ≈ 0 (A = −1 for every state) in blocks 2, 3, 4, 7, 22, 23.
+- Pattern consistent with weight decay driving unused parameters to the
+  float32 floor during fine-tuning. Scope: this checkpoint
+  (aum-base_audioset-spc_v2); literature not yet searched, so not claimed
+  as new.
+
+## 2026-12-27 — Phase 8 step 6 RESULTS: the FP length cliff is NOT a position-embedding artifact; it comes from processing a longer sequence; 1.28s windowed inference removes it
+
+`results/phase8_pos_*.jsonl.gz`; `scripts/phase8_analyze_posembed.py` ->
+`results/phase8_posembed_summary.json`. 700 fresh clips, AuM FP.
+
+| variant | native | 2s | 3s | 5s | 10s |
+|---|---|---|---|---|---|
+| resample (as released) | .944 | .861 | .627 | .257 | .091 |
+| tile | .944 | .850 | .625 | .240 | .093 |
+| oracle_tile | .944 | .863 | .627 | .243 | .095 |
+| timemean (no time position) | .946 | .864 | .643 | .273 | .111 |
+| chunk_max (1.28s windows) | .944 | .909 | .901 | .902 | .898 |
+| chunk_mean | .944 | .860 | .850 | .773 | .587 |
+
+**Primary (pre-registered): "not the position embeddings."** oracle_tile
+minus resample at 3s: +.001 [−.010,.011] (threshold for "artifact" was
+≥.786 with CI > 0). Giving the word's tokens exactly their native
+embeddings changes nothing at any length (|diff| ≤ .014).
+
+**Secondary.**
+- AuM barely uses time position at all: removing it (timemean) costs
+  nothing at native (+.001 [−.007,.010]) and slightly *helps* at 3–10s
+  (+.015 to +.020, CIs > 0).
+- **Windowed inference avoids the cliff entirely:** chunk_max holds
+  .90 from 2s to 10s (vs .091 at 10s as released), on both paddings
+  (noise .867–.883, fbankpad .929–.935). Mean-logit aggregation is worse
+  at long lengths (.587 at 10s: empty windows dilute the average).
+  Caveat: chunking with max-softmax is a keyword-spotting decision rule
+  that suits this task (one word per clip); it is a workaround, not a
+  property of the model.
+- So the same weights classify the word correctly when they see it in a
+  native-length sequence, and fail when the same word sits in a longer
+  sequence. The cause is in how AuM processes the longer token sequence
+  (the bidirectional scans and the middle class token's aggregation over
+  more tokens; with frequency-major order the distance between frequency
+  bands of the same frame also grows with T). Which of these is open.
+
+**What the paper can now claim.** AuM's length cliff is a property of
+sequence processing, not of position-embedding interpolation (the
+obvious alternative, now ruled out by a pre-registered test). AuM is
+trained on ~1s and does not extrapolate in sequence length, though it
+barely uses absolute time position. Windowed inference at the training
+length fully restores ~90% accuracy out to 10s.
+
+## 2026-12-25 — Phase 8 step 6 PRE-REGISTRATION: is AuM's FP length cliff a position-embedding artifact? (written before the run)
+
+**Why.** The paper's headline is AuM's full-precision collapse with length
+(fresh clips: 94.4% native, 86.1% 2s, 62.7% 3s, 25.7% 5s). AuM stretches its
+8x8 trained position grid bicubically in time for longer inputs, so the
+collapse could come from interpolated embeddings rather than from the
+longer sequence. Untested so far; the obvious reviewer objection.
+
+**Design** (`scripts/phase8_posembed_eval.py`, `modal_phase8_app.py::pos`):
+AuM only, full precision, the 700 fresh clips, native + 2/3/5/10s x {noise,
+fbankpad} x {start, middle, end}. Variants: *resample* (as released; smoke:
+0/42 mismatches vs step 4 FP), *tile* (trained embeddings repeated every 8
+time patches), *oracle_tile* (tile anchored at the word's first patch, so
+the word's tokens get exactly their native embeddings), *timemean* (time
+position removed, frequency kept; also at native), *chunk_max* /
+*chunk_mean* (1.28s native windows, hop 0.64s, no long sequence;
+max-softmax / mean-logit aggregation). Tokens are frequency-major (index
+f*T + t), so a longer input also puts more tokens between frequency bands
+of the same time frame.
+
+**Primary comparison:** accuracy at 3s, pooled over paddings and
+positions, oracle_tile vs resample, paired CI over clips.
+- If oracle_tile at 3s recovers at least half the native-to-3s gap
+  (i.e. ≥ (94.4+62.7)/2 ≈ 78.5%) and its CI vs resample excludes 0: the
+  cliff is **substantially a position-embedding artifact**; the paper must
+  say so and cannot attribute it to the SSM.
+- If oracle_tile stays within 5pp of resample at 3s: embedding
+  interpolation **is not the cause**; the cliff comes from sequence length
+  itself (SSM processing / class-token aggregation over more tokens).
+- In between: partial; report as such.
+Secondary: tile (no oracle), timemean (how much AuM uses time position at
+all: its native accuracy vs resample's), and chunking (a deployment
+workaround: does windowed inference at native length avoid the cliff?
+chunk_max is the primary chunking rule; chunk_mean reported alongside).
+2s, 5s, 10s reported as secondary.
+
+## 2026-12-25 — Phase 8 step 5 RESULTS: static/per-input error ratio is flat (~2x) across length; per-input scale at out_proj fixes it; 99.99th-pct static fix is partial
+
+**Corrections applied after review (same day, before reporting):** the
+first version of this entry overclaimed in three places; fixed inline
+below and marked [corrected].
+
+`results/phase8_mech_*.jsonl.gz`; `scripts/phase8_analyze_mech.py` ->
+`results/phase8_mech_summary.json`. Same 700 fresh clips. Reproducibility:
+only_out_proj seed 0 re-run here vs step 4 differs by 0.0–0.2pp.
+
+**(a) Mechanism [corrected]: outlier-dominated scale; the static/per-input
+error RATIO is flat with length (both absolute errors rise modestly);
+AuM's sensitivity rises with length.** At out_proj's input (max calibration, only
+out_proj quantized), per item and block:
+
+| seed 0 | native | 2s | 3s | 5s |
+|---|---|---|---|---|
+| median input max / calibrated range | .464 | .434 | .421 | .411 |
+| rel. L2 error, static scale | .108 | .116 | .123 | .131 |
+| rel. L2 error, per-input scale | .054 | .056 | .059 | .064 |
+| static / per-input | 2.02 | 2.06 | 2.08 | 2.07 |
+| flips among FP-correct items | 14/661 (2.1%) | 188/3618 (5.2%) | 326/2632 (12.4%) | 255/1081 (23.6%) |
+
+Seeds 1 and 2: same pattern (ratio .458/.469 at native, error ratio
+2.05–2.19, flat with length). Against the pre-registered predictions:
+the *range-mismatch* account predicted a falling ratio and a rising error
+ratio; the ratio falls only slightly (.46 to .42) and the error ratio is
+flat, so it is **not supported**. The *outlier-dominated* account
+predicted a ratio well below 1 already at native (yes: typical inputs use
+under half the calibrated range), a flat error ratio (yes), and seed
+differences in static error tracking seed differences in drop (yes: seed 1
+has the highest static error at every length, .114/.123/.130/.138 vs
+.108–.110 at native, and the largest drop in both clip sets). **Supported.**
+So the static max-calibrated scale is about 2x too coarse relative to a
+per-input scale at every length, including native. The absolute static
+error does rise with length (+14% native to 3s), so "length-invariant
+error" would be wrong; the length effect is mostly sensitivity: flips
+among FP-correct items go 2% -> 12% for a 14% larger error. Independent
+evidence that sensitivity rises: step 4's *dynamic* (small-error) flip
+rates also climb, .003/.016/.044/.092 at native/2/3/5s. The seed match
+(seed 1 highest static error and largest drop) is ordinal on n=3:
+consistent, not confirmation. Accuracy-matched check (exploratory): AST at
+5s (FP .850) loses .005 to static W8A8; AuM at 2s (FP .861) loses .035, so
+the extra sensitivity is not explained by baseline accuracy alone. The
+per-item error gap predicts flips only weakly (AUC .55–.60 at 2–5s;
+.65–.80 at native, few flips). Per block, typical inputs use 8–91% of the
+range (blocks 1 and 20 lowest, about .1–.3); no single block stands out by
+length. [corrected] Blocks 2 and 3: the logged ratio is 0 but static and dynamic
+errors are equal and nonzero, which is inconsistent: a stats artifact
+(probably denormal arithmetic, see below), not "exactly zero" inputs.
+Excluding them changes nothing: ratio .49/.46/.44/.44, error ratio
+2.03/2.08/2.10/2.10 at native/2/3/5s (seed 0).
+
+**Checkpoint finding (CPU check on the raw .pth, no quantization):** in
+17/24 blocks (all but 12, 15, 17–21; block 16's Δ rows are also 2.4e-38 [corrected 12-27]) the Δ rows of x_proj (first dt_rank=48
+rows) have abs-max 2.4e-38, i.e. decayed to the float32 denormal floor.
+So in those blocks Δ = softplus(dt_proj.bias): constant, input-
+independent. B/C rows are also ~0 in blocks 2, 3, 4, 7 (and 1e-5 in 22,
+23). AuM-Base's "selective" scan is input-dependent in only 7 of 24
+blocks. This explains why quantizing dt_proj's input costs nothing, and it
+matters for reading Phase 4's Δ result (Δ there is mostly a quantized
+constant per channel). To be checked before the paper uses it: whether
+the paper's Phase 4 Δ statements need rewording in this light.
+
+**(b) Static fixes, out_proj only quantized** (AuM drop vs W8A16):
+- Length-matched static calibration: 2s +.032, 3s +.033 [.022,.044]:
+  **does not fix it** (consistent with step 3, and with (a): the range is
+  not the problem).
+- 99.9th-percentile calibration: **much worse** (3s +.126): clips too much.
+- **99.99th-percentile calibration: fixes it.** 2s +.009 [.004,.015], 3s
+  −.000 [−.008,.007], native +.003 (ns). Pre-registered criterion (3s CI
+  includes 0) met.
+
+**(c) Deployable recipes, all activations 8-bit** (excess drop AuM − AST vs FP):
+- **dynout** (per-input scale at out_proj only; seeds pooled): 2s +.002
+  [−.003,.007], 3s +.001 [−.005,.008]. **Recovers fully** (criterion met);
+  AuM gain over full static: 2s +.031, 3s +.046.
+- **p9999out** (fully static, 99.99th pct at out_proj; seed 0): 2s +.008
+  [.002,.015], 3s −.004 [−.012,.004]. [corrected] **Fails the
+  pre-registered criterion** (2s CI excludes 0), seed 0 only, and the
+  neighbouring 99.9 setting is 3x worse than no fix: a partial,
+  fragile static mitigation, not "the fix".
+- p999out: worse than doing nothing (3s +.122).
+
+**Caveats.** Percentile choice: two values tried on the evaluation clips
+(both pre-registered); the result is sharply sensitive (99.9 hurts, 99.99
+helps). A paper recommendation needs the percentile picked on held-out
+data (or stated as 99.99, which is conventional), and p9999out was run on
+calibration seed 0 only.
+
+**What this gives the paper.** (1) A confirmed, localized failure: static
+max-calibrated per-tensor W8A8 costs AuM 3–5pp more than AST past its
+training length, entirely through the activation entering out_proj. (2) A
+mechanism: the calibrated scale is outlier-dominated (inputs typically use
+under half its range, so 8-bit error is 2x the per-input error) at every
+length; length makes AuM more sensitive to that fixed-size error rather
+than making the error larger. That is why length-matched calibration does
+not help. (3) One fix that passed its pre-registered test: a per-input scale at
+out_proj's input only (full recovery, 3 seeds). Fully static 99.99th-pct
+calibration there is a partial mitigation (fails at 2s, one seed,
+sensitive to the percentile).
+
+## 2026-12-25 — Phase 8 step 5 PRE-REGISTRATION: why the static scale fails at out_proj, and a deployable fix (written before the run)
+
+AuM only, the same 700 fresh clips and inputs as step 4 (AuM fp/w8a16 and
+all AST rows are reused from step 4). Jobs: `modal_phase8_app.py::mech`.
+Smoke-checked: layer stats present for all 24 blocks; percentile and
+dynout conditions run. Side observation from the smoke: in 17/24 blocks
+dt_proj's input is exactly zero (zero range, zero error), which is why
+quantizing dt_proj costs nothing; not pursued here.
+
+**(a) Mechanism: per-layer range and error at out_proj** (only_out_proj,
+seeds 0/1/2, `--layer-stats`). Per item and block: ratio = input abs-max /
+calibrated range; e_s, e_d = relative L2 quantization error with the
+calibrated vs the input's own scale. Two candidate explanations, with the
+prediction each makes, fixed now:
+- *Range mismatch:* at 2–3s, out_proj inputs (in some blocks) fall well
+  below the native-calibrated range. Predicts: median ratio decreases with
+  length, e_s/e_d increases with length, and per item, a larger e_s − e_d
+  predicts flipping to wrong (among FP-correct items).
+- *Outlier-dominated scale:* the calibrated max is set by rare outliers at
+  every length. Predicts: ratio well below 1 already at native and ~flat
+  across length; e_s/e_d ~flat; and seed differences in e_s track the seed
+  differences in accuracy drop (seed 1 largest).
+Both can hold partly; we report the numbers either way.
+
+**(b) Static fixes, out_proj only quantized:**
+- *Length-matched static calibration* (seed 0, per length x padding):
+  tests whether the right static range suffices.
+- *Percentile calibration* (99.9th, 99.99th pct of |x| over the
+  calibration set, native length, seed 0): the standard outlier remedy.
+Criterion for "fixes it": the AuM drop vs W8A16 at 3s falls to CI
+including 0 (step 4: only_out_proj static +.039 [.027,.050]).
+
+**(c) Deployable recipe, all activations quantized** (excess drop vs AST
+static per-tensor from step 4, seeds pooled where available):
+- *dynout* (seeds 0/1/2): static per-tensor everywhere, per-input scale
+  only at out_proj's input. "Recovers" iff excess at 2s and 3s has CI
+  including 0 (step 4 full static: +.033, +.047).
+- *p999out / p9999out* (seed 0): fully static, out_proj from percentile.
+  Same criterion, seed 0 only (compared to step 4 seed 0: +.028, +.034).
+
+## 2026-12-25 — Phase 8 step 4 RESULTS: replicated on fresh clips; the cause is the static scale at out_proj's input
+
+`results/phase8_confirm_*.jsonl.gz` (22 jobs x 13,300 rows, gzipped);
+`scripts/phase8_analyze_confirm.py` -> `results/phase8_confirm_summary.json`.
+700 fresh clips, criteria as pre-registered in the entry below (commit
+a08cae9, pushed before the run). FP on the fresh clips at native: AuM
+94.4%, AST 97.9% (the 140 Phase 1 clips gave 97.1% / 99.3%).
+
+**Primary: REPLICATED.** Excess drop (AuM − AST, vs FP, 3 seeds pooled):
+
+| | native | 2s | 3s | 5s |
+|---|---|---|---|---|
+| excess | +.007 [−.003,.017] | **+.033 [.025,.041]** | **+.047 [.037,.058]** | +.007 [−.002,.017] |
+| AuM drop | +.006 | +.035 | +.049 | +.012 |
+| AST drop | −.001 | +.002 | +.002 | +.004 |
+
+Per seed at 3s: +.034 / +.068 / +.039 (seed 1 is again the largest, as in
+step 3). Smaller than the discovery estimate at 3s (+.067 on the 140 clips,
+the usual shrinkage after selecting the largest cell); 2s identical
+(+.033). 5s: not significant on fresh clips (it was borderline, +.027
+[.002,.052], on the 140), but this is a floor effect, not a
+disappearance: AuM is at 25.7% FP there, and its flip-to-wrong rate among
+FP-correct items keeps rising with length (.060 / .145 / .260 at 2/3/5s). Against
+W8A16 instead of FP: identical (2s +.033, 3s +.047), so the 8-bit weights
+contribute nothing.
+
+**Dynamic per-tensor: the pre-registered "fixed calibrated scale"
+outcome.** Same 8-bit per-tensor granularity, scale from each input's own
+abs-max: AuM excess vs W8A16 2s +.002 [−.003,.008], 3s +.004 [−.004,.011]
+(CI includes 0); AuM static-minus-dynamic accuracy 2s +.032 [.024,.040],
+3s +.043 [.034,.053] (CI > 0). Verified: every dynamic row overrode all
+its activation calls (n_dyn_overrides = n_quant_calls = 97 AuM / 73 AST on
+all 13,300 rows). So the coarse per-tensor granularity is not the problem;
+a scale fixed across inputs is, versus one computed per input. This does
+NOT show that the *native-length* choice is the problem: step 3's
+length-matched static calibration recovered only 30–40%, and the
+pre-registered gloss "range set at native length does not fit long
+inputs" was not tested here. Note also the static-minus-dynamic gap is
+already nonzero at native (+.012 [.003,.021]; AuM static flip rate .018 vs
+AST .000): small at native, amplified by length.
+
+**Per-slot: out_proj carries it, alone.** out_proj only (seed 0, drop vs
+W8A16): 2s +.028 [.020,.037], 3s +.039 [.027,.050]; quantizing everything
+except out_proj recovers 2s +.028 [.020,.037], 3s +.036 [.025,.047]. That is
+essentially the whole seed-0 all-slot drop (2s .029, 3s .036). in_proj,
+x_proj, dt_proj and the head each: only-drop and recovery ~0 (|est| ≤ .009,
+most CIs include 0). By the pre-registered rule only out_proj qualifies.
+**dt_proj does not**, so there is no link from this effect to Phase 4's Δ
+fragility; the paper must not draw one.
+
+**Not clipping.** At out_proj the clipped fraction is ~1e-7 and the
+median per-item max/range ratio is 0.93 at 2–3s: long inputs do not
+overflow the native scale there. (dt_proj clips most, 6e-5 at 3s, and
+quantizing it alone costs nothing.) Open: the likely story is a
+resolution mismatch (some layers' out_proj inputs at long lengths sit far
+below the native-calibrated range, so 8 bits resolve them coarsely, while
+a per-input scale tracks them). An equally consistent alternative: the
+max-abs calibrated scale is outlier-dominated at every length and the
+length-degraded AuM is just more sensitive to the coarser resolution
+(seed 1 being ~2x seeds 0/2 on both clip sets hints at calibration-set
+outliers). Per-layer ranges were not recorded; the mechanism at out_proj
+is open. Separating run (not yet approved): per-layer out_proj abs-max per
+input vs calibrated range, by length and seed, plus only_out_proj with
+length-matched calibration on the fresh clips.
+
+**Baseline-gap check.** Flip-to-wrong rate among items correct in FP at
+3s: AuM W8A16 .001 vs AST .001; AuM dynamic .044 vs AST .005; AuM static
+.145 vs AST .006. AuM's weaker FP baseline does not make it fragile to
+weight quantization, and per-input scaling cuts its flips by 70%: the
+static-scale effect is not just a degraded model failing at random.
+(Caveat: AuM's dynamic flips are still ~9x AST's at 3s, small in net
+accuracy because flips both ways roughly cancel.)
+
+**What the paper can now claim.** Past its ~1s training length, AuM
+loses 3–5pp more than AST under standard static per-tensor W8A8
+(calibrated at native length), on pre-registered fresh clips; the gap
+is small at native and grows with length until AuM hits floor. It comes
+from a single site, the activation entering out_proj. Computing the scale
+per input instead of fixing it removes it. Why the static scale fails
+there is open. AuM's native FP on these clips (94.4%) should be checked
+against the checkpoint's published test accuracy before the paper cites
+it (paired contrasts are unaffected). The cost is modest next to AuM's
+full-precision length cliff (94% native to 63% at 3s), which remains the
+larger finding.
+
+## 2026-12-25 — Phase 8 step 4 PRE-REGISTRATION: confirmation on 700 fresh clips (written and committed before the run)
+
+**Why.** The per-tensor W8A8 length effect was found by looking across 12
+(condition x length) cells on the same 140 clips. This run tests it once,
+on clips never used before, with the hypothesis and analysis fixed here.
+
+**Data.** `results/phase8_confirm_manifest.json`
+(`scripts/phase8_build_confirm_manifest.py`, seed 8): 20 clips/class x 35 =
+700 from Speech Commands V2 `testing_list.txt`, excluding all 140 Phase 1
+source clips; disjoint from the training-split calibration sets. Inputs
+built exactly as in steps 1–3: native, and 2/3/5s x {noise, fbankpad} x
+{start, middle, end}. Deterministic mode (PHASE8_DETERMINISTIC=1,
+PYTHONHASHSEED=0) for every job.
+
+**Conditions** (`scripts/modal_phase8_app.py::confirm`, one container per job):
+fp, w8a16 (both models); w8a8_per_tensor, native calibration, seeds 0/1/2
+(both); w8a8_per_tensor_dynamic (both); AuM only: w8a8_per_tensor_only_<slot>
+and _without_<slot> for slot in {in_proj, x_proj, dt_proj, out_proj, head}
+(seed 0). Slot/dynamic code: `scripts/phase8_quant_length_eval.py`
+(`cond_mode`, `_slot_core`, `_counting_fq`).
+
+**Regression check and a correction to 2026-12-23** (`regress_check`,
+`scripts/_regress_old_quant_eval.py` = the 8002abd script). AuM W8A8
+per-tensor seed 0, 140 clips, 3s, deterministic mode, prediction mismatches:
+`det_d1` (old container) vs old script in a new container 27/980; old vs
+new script in the same new container 34/980; every native-length
+prediction identical in all runs. So the 12-23 "fix" only made a given
+script reproducible within one container; quantized AuM predictions still
+depend on process/memory layout. The scale-to-layer mapping is by fixed
+`model.modules()` order (no id- or set-ordering), so the likely cause is
+float rounding-order differences flipping 8-bit rounding at boundaries:
+~3% of items flip, net accuracy per 140-item group moves 0–1.4pp, both
+signs. Consequence for this run: each job's quantized predictions carry
+this unsigned jitter (noise, not bias); the pooled 3-seed primary absorbs
+it. The step-4 instrumentation is checked mechanically instead (smoke:
+only_<slot> quantizes exactly that slot, 24 calls = one per block, 1 for
+the head; all-slot = 97; without_<slot> = 73/96).
+
+**Primary test (the only one that decides "replicated").** Excess drop =
+(AuM FP − AuM W8A8-per-tensor) − (AST FP − AST W8A8-per-tensor), each
+clip's items averaged over 3 positions x 2 paddings x 3 calibration seeds,
+95% percentile CI from 10,000 bootstrap resamples of the 700 source clips.
+**Replicated iff the CI lower bound is > 0 at both 2s and 3s.** Native and
+5s are secondary (AuM is near floor at 5s FP: 34%/20% fbankpad/noise on the 140 clips). If not replicated,
+the paper does not claim an AuM-specific per-tensor length effect.
+
+**Secondary, interpretation fixed in advance** (no multiplicity correction;
+reported as exploratory mechanism evidence):
+- *Excess vs W8A16* instead of FP: isolates activation quantization from
+  the 8-bit weights all quantized conditions share.
+- *Dynamic per-tensor* (scale = each input's own abs-max, same granularity).
+  If AuM's dynamic excess vs W8A16 at 3s has CI including 0 AND AuM's
+  static-minus-dynamic accuracy gap has CI > 0: the problem is the fixed
+  calibrated scale (range set at native length does not fit long inputs).
+  If the dynamic excess stays > 0 and comparable to static: the problem is
+  the coarse per-tensor granularity itself over long sequences, not
+  calibration. Anything else: inconclusive.
+- *Per-slot.* A slot "carries" the effect at a length if its only-drop vs
+  W8A16 has CI > 0 AND its without-condition recovers accuracy vs all-slot
+  seed 0 with CI > 0. Zero, one or several slots may qualify; if none does,
+  the effect is distributed (or interaction-only) and we say so. dt_proj
+  qualifying would link to Phase 4's Δ fragility; that link is not
+  presumed.
+- *Baseline-gap check* (analysis only): flip-to-wrong rate among items each
+  model gets right in FP, per length, for w8a16 / per-tensor / dynamic. AuM
+  is much weaker than AST at 3s FP, so "a degraded model is fragile to any
+  perturbation" is the competing explanation; its control is that W4A16
+  and per-token W8A8 (steps 2–3) showed no AuM-specific effect, and here
+  that W8A16's AuM flip rate stays near AST's.
+
+Analysis: `scripts/phase8_analyze_confirm.py` (committed with this entry)
+-> `results/phase8_confirm_summary.json`.
+
+## 2026-12-23 — Correction to step 3: AuM's quantized path was nondeterministic across processes (fixed); mechanism is open
+
+**Nondeterminism found and fixed.** Seed-0 W8A8 per-tensor predictions
+in step 3 differed from step 2's on 168/2660 AuM items (0 at native, more
+at longer lengths; AST and all FP rows matched exactly). Diagnosis
+(`determinism_check*` in scripts/modal_phase8_app.py, AuM, 3s/5s):
+- two runs in one process: 0/1680 differ
+- two processes, same container: 114/1680 differ
+- two processes with deterministic CUDA flags only: 38/980 differ
+- deterministic flags + PYTHONHASHSEED=0: **0/980 differ**
+
+So something in AuM's quantized path depended on per-process hash
+ordering. All future runs set PHASE8_DETERMINISTIC=1 and PYTHONHASHSEED=0.
+Effect on results so far: per-item predictions jitter, but net accuracy
+across 4 independent processes at 3s was 56.9–57.6% and at 5s 24.9–25.6%,
+so run-to-run noise in the aggregate is about ±0.4pp. The 3–7pp AuM-specific
+per-tensor drops are far above that, but the per-seed differences in step 3
+(e.g. seed 1 vs seed 0) are partly this noise, not calibration-set effects.
+
+**Overclaims in the step 3 entry, corrected:**
+- Length-matched calibration: the paired AuM gain (length-matched minus
+  native, seed 0, CI over clips) is 2s +.007 [−.007,.023], 3s +.024
+  [.002,.046], 5s +.027 [.002,.054]. That is a 30–40% reduction at 3s, not
+  "halves", and the CIs do not include the ±0.4pp process noise.
+- "Rounding, not clipping" is not supported: length-matched scales are at
+  least as wide, so rounding error is not smaller; if their small benefit
+  is real, clipping is part of it. The flip-rate split is confounded
+  (clipping occurs on 98–100% of fbankpad items, so the no-clipping group
+  is mostly short noise-padded items).
+- **Mechanism: open.** What holds: FP cliff at 2–5s; a 3–7pp AuM-specific
+  cost from static per-tensor W8A8 past training length, replicated on 3
+  calibration sets and absent at native; nothing from weight-only or
+  per-token.
+
+**Before the paper's title claim is safe:** a confirmatory run on fresh
+test clips (the effect was found among 12 cells on the same 140 clips),
+deterministic, per-tensor W8A8 at 2s and 3s, plus dynamic per-tensor
+(separates static-vs-dynamic from granularity) and per-slot isolation with
+per-slot clip stats.
+
+## 2026-12-22 — Phase 8 step 3 DONE (Modal L4): the per-tensor effect is robust to seed; native calibration explains part of it, clipping does not explain it
+
+`results/phase8_{aum,ast}_calib_{seeds,lenmatched}.jsonl`; analysis
+`scripts/phase8_analyze_calib.py` -> `results/phase8_calib_summary.json`.
+W8A8 per-tensor only. The instrumented fake_quantize leaves predictions
+unchanged (smoke: 0/56 mismatches vs step 2).
+
+**(a) Three calibration seeds**, excess drop (AuM − AST), positions and paddings pooled:
+
+| | native | 2s | 3s | 5s |
+|---|---|---|---|---|
+| seed 0 | −.007 | +.029 [.010,.049] | +.061 [.033,.089] | +.019 [−.011,.049] |
+| seed 1 | −.014 | +.041 [.018,.064] | +.082 [.052,.113] | +.038 [.007,.068] |
+| seed 2 | .000 | +.031 [.014,.049] | +.058 [.031,.087] | +.024 [−.002,.050] |
+| pooled | −.007 [−.029,.010] | **+.033 [.016,.052]** | **+.067 [.043,.093]** | **+.027 [.002,.052]** |
+
+Replicates on every seed; with seeds pooled it is significant at all
+three lengths and absent at native.
+
+**(b) Length-matched calibration** (seed 0; recalibrated on the 256
+calibration clips extended to the eval length and padding): excess drop
+2s +.029 -> +.020 [.001,.039], 3s +.061 -> +.037 [.010,.063], 5s +.019 ->
+−.007. It shrinks the effect by roughly 40% at 2–3s but does not remove it.
+
+**(c) Clipping under native calibration** (seed 0): AuM's clipping does
+grow with length (share of items with any clipped layer: 43% native ->
+98–100% at 2–5s with fbankpad), but AST's grows as much with noise padding
+(26% -> 98% at 5s) and AST is unaffected; clipped elements stay ~1e-6 of
+all activations. Among AuM items correct in FP, the flip rate is 13.4%
+with any clipping vs 11.3% without. Clipping is therefore not the main
+mechanism.
+
+Current best reading (hypothesis, not yet tested): per-tensor scales
+are too coarse for AuM's longer-sequence activations; rounding error,
+not clipping, accumulates through the recurrence. This fits per-token
+scaling removing the effect entirely and wider, length-matched scales
+only partly helping. Next test: quantize AuM's four activation slots
+(in_proj, x_proj, dt_proj, out_proj) one at a time to find which one
+carries the effect. dt_proj feeds Δ, the tensor Phase 4 found fragile.
+
+## 2026-12-22 — Phase 8 step 2 DONE (Modal L4): H1 holds, but only for static per-tensor activation quantization
+
+`results/phase8_{aum,ast}_quant_length.jsonl` (13300 rows each: 5
+conditions x 140 clips x [native + 3 lengths x 2 paddings x 3
+positions]); analysis `scripts/phase8_analyze_quant_length.py` ->
+`results/phase8_quant_length_summary.json`. FP rows reproduce step 1's
+predictions exactly (checked on the smoke run: 0/56 mismatches).
+
+Pre-registered statistic, excess drop = (AuM FP − AuM Q) − (AST FP − AST Q),
+paddings and positions pooled, 95% CI over source clips:
+
+| condition | native | 2s | 3s | 5s |
+|---|---|---|---|---|
+| W8A16 | 0.0 | 0.0 | 0.0 | 0.0 [−.006,.006] |
+| W4A16 | +.007 [0,.021] | +.007 [−.005,.019] | −.002 [−.019,.014] | +.012 [−.008,.032] |
+| W8A8 per-token | +.007 [0,.021] | −.001 [−.006,.004] | −.014 [−.024,−.007] | −.002 [−.012,.007] |
+| W8A8 per-tensor | −.007 [−.036,.014] | **+.029 [.010,.048]** | **+.056 [.030,.083]** | +.014 [−.013,.043] |
+
+Readings:
+- Weight-only PTQ (8- and 4-bit) and dynamic per-token activation PTQ do
+  not hurt AuM more than AST at any length tested.
+- Static per-tensor W8A8, calibrated at native length (as in Phase 3),
+  costs AuM nothing at native but 2.9pp at 2s and 5.6pp at 3s (7.9pp at
+  3s/fbankpad alone) while AST is unaffected. Not significant at 5s, where
+  AuM's FP accuracy is already down to 27%.
+- Since dynamic per-token scaling removes the effect, the likely
+  mechanism is that AuM's activation ranges grow with length beyond what
+  native-length calibration covered (clipping), which AST's do not. Not
+  yet measured directly.
+- Caveats: one calibration seed (Phase 3 used 3); 12 condition x length
+  cells, the two significant ones are the same condition at adjacent
+  lengths, not scattered.
+
+## 2026-12-22 — Phase 8 step 1 DONE (Modal L4): AuM's cliff is at 2–5s, and it is length, not noise
+
+`results/phase8_{aum,ast}_length_cliff_fp.jsonl`, 4340 rows each (140
+clips x [native + 5 lengths x 2 paddings x 3 positions]), full precision.
+Accuracy pooled over positions, 95% CI from a bootstrap over the 140
+source clips:
+
+| length | AuM fbankpad | AuM noise | AST fbankpad | AST noise |
+|---|---|---|---|---|
+| native | .971 [.943,.993] | – | .993 [.979,1.0] | – |
+| 2s | .895 [.855,.933] | .814 [.764,.862] | .979 | .979 |
+| 3s | .776 [.721,.829] | .495 [.433,.555] | .948 | .936 |
+| 5s | .340 [.286,.400] | .205 [.162,.250] | .881 | .871 |
+| 10s | .100 [.064,.140] | .090 [.062,.121] | .762 | .729 |
+| 20s | .057 [.026,.093] | .086 [.057,.119] | .669 | .560 |
+
+Readings:
+- AuM collapses between 2s and 10s **even with training-style zero
+  padding**, i.e. with no new acoustic content at all. So the collapse is
+  a length effect, not a noise effect. Noise makes it worse at 2–5s
+  (3s: −28pp vs fbankpad) and stops mattering once both are near the floor.
+- AST barely notices the padding type until 20s and keeps 76% at 10s.
+- Consistency check: AuM 20s/noise = 8.6% here vs 8.9% in Phase 1's
+  independent 3pc run.
+- Still confounded: "length" here = longer sequence AND FlexiPosEmbed
+  resampling AuM's 8 time positions to 12/18/31/62/125. AST also resamples
+  (bicubic) and survives, but this run cannot separate the two for AuM.
+
+Per the pre-registered rule, step 2 (quantization vs length) runs at the
+lengths where AuM is clearly above chance: 2, 3, 5s.
+
+## 2026-12-21 — Phase 8 planned: find AuM's length cliff and its cause; test whether h/Δ fragility is a quantizer artifact
+
+Pre-submission review of the Phase 7 draft found claims the data does not
+support. Checks run locally over committed results:
+
+- **AuM's collapse is probably not state "forgetting".** AuM classifies
+  from a *middle* class token, yet at 20s (W8A16, 3pc) words placed in the
+  middle score worst (5.7%) vs start 10.5% / end 11.4%. A long-range
+  memory failure would predict the opposite. Remaining suspects: noise
+  padding (every extended clip is ~95% background noise, native clips have
+  none) and position-embedding resampling (FlexiPosEmbed stretches ~8 time
+  positions to ~125).
+- **Δ is not intact at 6-bit.** Paired over the same 140 clips, Δ6 − A6 =
+  −8.6pp [−13.6, −3.6]; Δ8 − A8 = −1.4pp [−4.3, +1.4].
+- **The Δ quantizer may cause the cliff.** Δ is post-softplus (> 0) but
+  fake_quantize is signed symmetric per-tensor: at 4-bit only 7 positive
+  levels, and any Δ < amax/14 rounds to exactly 0 (Δ=0 => that step ignores
+  its input). A = −exp(A_log) < 0, so exp(ΔA) ≤ 1: the draft's
+  "exponentially amplified" explanation is wrong.
+- **AST's W4A16 drop survives a clip-clustered paired test** (vs W8A16,
+  resampling the 105 source clips): 20s −5.4pp [−9.5, −1.6], 40s −9.5pp
+  [−14.0, −5.4], 80s −7.6pp [−11.4, −3.8], 160s −0.6pp [−3.2, +1.9].
+- **Table 2 has no same-clip full-precision row** (the 1680 Phase 4 rows
+  are 12 quantized conditions x 140 clips only).
+
+**Plan, each step gating the next** (decided before seeing any new numbers):
+
+1. *Length cliff, full precision* (`scripts/phase8_length_cliff_eval.py`):
+   both models, the same 140 native clips, lengths 2/3/5/10/20s x
+   start/middle/end x padding {noise, fbankpad}, plus a native row per
+   clip. `fbankpad` places the native log-mel frames inside zero frames,
+   the exact padding both checkpoints were trained with, so it extends
+   length without adding any new acoustic content. Inputs are built in
+   memory (`src/ssmquant/data/length_variants.py`, noise seeded per item),
+   so no new .wav files ship. Rows are appended and flushed per clip.
+2. *Quantization vs length*, only at lengths where AuM's full-precision
+   accuracy is clearly above chance after step 1. Pre-registered test per
+   length: (AuM FP − AuM Q) − (AST FP − AST Q), paired on clip,
+   cluster-bootstrapped on source clip. FP rows are produced in the same
+   job. If no such length exists, the cliff location itself is the H1
+   result and this step is skipped.
+3. *Δ/h quantizer variants, native length*: fraction of Δ rounding to
+   exactly 0 at 8/6/4-bit; Δ with an unsigned quantizer and with
+   percentile clipping; h with a per-channel scale; plus the missing FP
+   row on the 140 clips.
+
+Not decided yet: a position-embedding variant for AuM (no principled
+"extrapolate" option exists for FlexiPosEmbed). Added only if step 1
+shows the collapse survives fbankpad, i.e. is not about noise.
+
 ## 2026-10-19 — Phase 7: paper draft written and compiled (`paper/`)
 
 Every number in the draft is pulled directly from the committed results
