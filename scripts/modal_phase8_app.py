@@ -296,3 +296,99 @@ def pos_smoke():
 def pos():
     calls = [eval_length_cliff.spawn("aum", ["--variants", *v], f"phase8_pos_{k}.jsonl", POS) for k, v in POS_JOBS]
     print("return codes:", [c.get() for c in calls])
+
+
+# Step 7a: download every released AuM checkpoint (README table) to the volume, survey them on CPU.
+AUM_CKPTS = {
+    "base-scratch_audioset": "1QgnyvGYxKd-q6twXf4i05jZA5xFIFs8j",
+    "base-scratch_as20k": "11cbL_vizFFD7i6RvErSSEi9E3gRRIQWA",
+    "base-scratch_vggsound": "1eAn8WEkfnB5pdon8o3PZMwFBsuuPu2L0",
+    "base-scratch_voxceleb": "1Y3LboHg1RYLsuoKfOT3u4odF6opJZXlw",
+    "base-scratch_spc_v2": "1wLFjYZxvJs2YBvDLYqOxVhMJnPKfhX5Z",
+    "base-scratch_epic": "1vLX3LjAggNAusW6B17s9uc2OoduvnvJi",
+    "small-imgnet_audioset": "1z-JdZTy52gW7RzhiTQozn6Ly2W4DOs9b",
+    "small-imgnet_as20k": "1XDlZEHe0xQXnOLFh3CJVaS5cmZW_7C-t",
+    "small-imgnet_vggsound": "11mEtjfHjkGGFjxVHvXIAX60KrBgWwWhQ",
+    "small-imgnet_voxceleb": "1NoherLBbOP5eE1iMQ8joas1k0lYwAmd8",
+    "small-imgnet_spc_v2": "1jhUKxzUo2TMHrd1a2vojjv1x9De_HyFe",
+    "small-imgnet_epic": "1i9ANh01FWB8UY9ruQ81Ov5UnoXuhq0PQ",
+    "base-audioset_vggsound": "1spsJXncpEXHKmIvDcB7ddkcgrzARpEeK",
+    "base-audioset_voxceleb": "1dqWSIKTvA0wqKy-XTXYn-MUourMtHGrQ",
+    "base-audioset_spc_v2": "1ikkU4COOqeCNCVTn4b7LulNr9p4Efr4M",
+    "base-audioset_epic": "1wsRhPqtHryi3PQz1WPJYkMMOPbmOMXrV",
+}
+
+
+@app.function(image=image, volumes={VOL: volume}, timeout=3 * 3600, memory=8192)
+def ckpt_survey() -> str:
+    import os
+    import subprocess
+    d = f"{VOL}/ckpts"
+    os.makedirs(d, exist_ok=True)
+    for name, fid in AUM_CKPTS.items():
+        p = f"{d}/{name}.pth"
+        if os.path.exists(p) and os.path.getsize(p) > 1e6:
+            continue
+        r = subprocess.run(["gdown", f"https://drive.google.com/uc?id={fid}", "-O", p], capture_output=True, text=True)
+        if r.returncode:
+            print(r.stderr[-500:], flush=True)
+        print(name, "rc", r.returncode, os.path.getsize(p) if os.path.exists(p) else 0, flush=True)
+        volume.commit()
+    os.makedirs(f"{VOL}/results_phase8", exist_ok=True)
+    subprocess.run(["python3", f"{REPO}/scripts/phase8_ckpt_survey.py", "--ckpt-dir", d,
+                    "--out", f"{VOL}/results_phase8/phase8_ckpt_survey.json"], check=True)
+    volume.commit()
+    return "ok"
+
+
+@app.local_entrypoint()
+def survey():
+    print(ckpt_survey.remote())
+
+
+# Step 7b-d (DECISIONS.md 2026-12-27 step 7 pre-registration).
+PATCH = "phase8_patching_eval.py"
+OTHER = {"base-scratch_spc_v2": "base_v1", "small-imgnet_spc_v2": "small_v2"}
+STEP7_JOBS = (
+    [(f"other_{c}_{g}", POS, ["--ckpt", f"/root/ckpts/{c}.pth", "--arch", a, "--variants", *vs])
+     for c, a in OTHER.items()
+     for g, vs in (("resample", ["resample"]), ("oracle", ["oracle_tile"]), ("chunk", ["chunk_max", "chunk_mean"]))]
+    + [("cls", POS, ["--variants", "cls_content", "cls_center"])]
+    + [(f"patch_L{L}_{i}", PATCH, ["--length", str(L), "--layers", *[str(l) for l in range(i, 24, 4)]])
+       for L in (3, 5) for i in range(4)]
+)
+
+
+@app.function(image=image, volumes={VOL: volume}, gpu=GPU, timeout=4 * 3600, memory=16384)
+def step7_job(script: str, extra_args: list[str], out_name: str, fresh: bool = False) -> int:
+    import os
+    import shutil
+    import subprocess
+    _stage()
+    os.makedirs("/root/ckpts", exist_ok=True)
+    for c in OTHER:
+        if os.path.exists(f"{VOL}/ckpts/{c}.pth"):
+            shutil.copy(f"{VOL}/ckpts/{c}.pth", f"/root/ckpts/{c}.pth")
+    out = f"{VOL}/results_phase8/{out_name}"
+    if fresh and os.path.exists(out):
+        os.remove(out)
+    env = {**os.environ, "PHASE8_DETERMINISTIC": "1", "PYTHONHASHSEED": "0"}
+    try:
+        r = subprocess.run(["python3", "-u", f"{REPO}/scripts/{script}", "--model", "aum", "--out", out,
+                            *extra_args], cwd=REPO, env=env)
+    finally:
+        volume.commit()
+    return r.returncode
+
+
+@app.local_entrypoint()
+def step7_smoke():
+    calls = [step7_job.spawn(s, a + ["--limit", "6"] + ([] if s == PATCH else ["--lengths", "3"]),
+                             f"smoke_s7_{k}.jsonl", fresh=True) for k, s, a in STEP7_JOBS]
+    print("return codes:", [c.get() for c in calls])
+
+
+@app.local_entrypoint()
+def step7():
+    calls = [step7_job.spawn(s, a, f"phase8_s7_{k}.jsonl") for k, s, a in STEP7_JOBS]
+    print("return codes:", [c.get() for c in calls])

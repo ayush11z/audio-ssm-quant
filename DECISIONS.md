@@ -2,6 +2,66 @@
 
 Every design choice and deviation from the project brief, with the reason. Newest entries at the top.
 
+## 2026-12-27 — Phase 8 step 7 PRE-REGISTRATION: generality across checkpoints, and where in the network extra tokens break AuM (written before the full run)
+
+Motivation: the paper's two weakest points are (i) one checkpoint and (ii) "the
+cliff comes from processing a longer sequence" with no localisation.
+
+**7a. Checkpoint survey (CPU, already run; no hypothesis, descriptive).** All 16
+released AuM checkpoints (README tables), `scripts/phase8_ckpt_survey.py`,
+`results/phase8_ckpt_survey.json`. Seen before this entry was written:
+input-independent Δ in 17/24 blocks for base-AudioSet → {SPC, VGGSound,
+VoxCeleb}, 13/24 → Epic; 16/24 in base-scratch-AudioSet; 11/24 in
+base-scratch-VGGSound; 0/24 in the other 4 base-scratch and all 6 Small
+(ImageNet-init, Bi-Bi). So the Δ collapse arises in AudioSet (pre)training of
+Fo-Bi base models and is inherited by fine-tuning; it is not universal.
+
+**7b. Is the FP length cliff specific to one checkpoint?** Same eval as step 6
+(700 fresh clips, noise + fbank-pad × start/middle/end, 2/3/5/10 s) on the two
+other released SPC checkpoints: base-scratch (Fo-Bi, Δ live in 24/24) and
+Small-ImageNet (Bi-Bi, Δ live). Variants resample, oracle_tile, chunk_max,
+chunk_mean.
+- H7b-1 (generality): FP accuracy pooled over cells at 3 s is ≥ 15 pp below
+  native for each checkpoint. Criterion: paired-bootstrap 95% CI of native − 3 s
+  excludes 15.
+- H7b-2 (Δ collapse is not the cause): base-scratch (live Δ) has a cliff too, by
+  H7b-1. If base-scratch has no cliff while base-AudioSet does, the collapse
+  stays a candidate cause and the paper says so.
+- H7b-3 (position embeddings): oracle_tile − resample at 3 s within ±3 pp for each.
+- H7b-4 (windowing): chunk_max at 10 s within 8 pp of native, for each.
+
+**7c. Activation patching (base-AudioSet SPC).** `scripts/phase8_patching_eval.py`.
+LONG = word fbank + zero frames to L s, word at start, tiled position
+embeddings, so the first 8 time columns per frequency row (64 tokens) equal
+NATIVE exactly, embeddings included. At the output of block l ∈ 0..23 we
+overwrite LONG's residual stream with NATIVE's at {64 shared tokens, class
+token, both}, L ∈ {3, 5} s, 700 clips. Plus cosine similarity LONG vs NATIVE
+per block at shared tokens and the class token.
+Wiring check (smoke, 6 clips; required to pass on all 700): patching the class
+token at block 23 reproduces the NATIVE prediction exactly.
+Primary quantity: accuracy recovery R(l, kind) = (acc_patched − acc_long) /
+(acc_native − acc_long).
+- H7c-1: patching both at block l recovers ≥ 80% for small l, and recovery
+  falls as l grows; we report the earliest l where both-recovery < 50% as the
+  layer range where extra tokens start to matter.
+- H7c-2: class-token-only patching recovers ≥ 80% only at the last few
+  blocks (≥ 20); shared-token-only patching at middle blocks recovers more
+  than class-token-only, i.e. the damage is carried by the word's tokens, not
+  only by the readout.
+No numeric threshold is pre-specified for the l at which it changes;
+those are descriptive. Smoke (6 clips) showed cosine similarity ≥ 0.99 through
+block 8 and falling after block 12 — seen before writing; not a hypothesis.
+
+**7d. Class-token placement (base-AudioSet SPC).** The class token sits at
+N/2 = row 4, time 0; for word-at-start inputs it is adjacent to the word's row-4
+tokens anyway, but for middle/end it is far. Variants cls_content (class token
+at the word's first time patch of row 4) and cls_center (+3 patches).
+- H7d: cls_content − resample at 3 s, pooled over padding × position, ≥ +5 pp
+  (CI excludes 0) → readout distance is part of the cliff; otherwise not.
+
+Analysis: `scripts/phase8_analyze_step7.py`, paired cluster bootstrap over clips,
+10,000 resamples, as in steps 4–6.
+
 ## 2026-12-27 — Step 6 checks + corrections to the step 5 checkpoint finding and step 6 wording
 
 **Step 6 checks (existing data).** Oracle wiring: tile and oracle_tile
