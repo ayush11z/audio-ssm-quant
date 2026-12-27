@@ -2,6 +2,27 @@
 
 Every design choice and deviation from the project brief, with the reason. Newest entries at the top.
 
+## 2026-12-27 — Paper revision after steps 7–8, and corrections from review before it shipped
+
+The paper now covers three checkpoints, the causal localization and the
+second-checkpoint quantization replication. Review of the first draft caught,
+and the paper now fixes:
+- Scratch localization overclaimed ("entire loss created in 3–7"): blocks 8–16
+  add 10–14 pp when the class token is left wrong. The clean two-sided result
+  is stated for base-AudioSet only.
+- "Every checkpoint still loses 33–48 pp at 10 s with native embeddings": wrong;
+  the losses are 85 / 89 / 48 pp.
+- The −0.16 at 5 s, blocks 12–14, is the both-patch (word-only is −0.17 to −0.19).
+- "Class-token-only gives nearly the same curve": not at blocks 17–18 (3 s, block
+  17: −0.05 vs 0.42 for both); the word tokens carry part of the error there.
+- Title "Why …" → "Where …" (we show where, not why). Title remains the user's call.
+- Windows are 2–5 pp below native, not 2–4; "two initializations" → three;
+  noise-ratio claim scoped (the +1.1 pp effects are only ≈ 2× run noise);
+  H7c-2 failure now stated in the paper.
+- Survey: constant-Δ blocks of the SPC / VGGSound / VoxCeleb fine-tunes are exactly the
+  AudioSet-trained model's 16 plus block 14; EPIC-Sounds has 5 of those
+  input-dependent again and 2 new ones.
+
 ## 2026-12-27 — Phase 8 step 8 RESULTS (8c, 8d): the quantization × length effect replicates on a second checkpoint; per-input out_proj scale removes most but not all of it there
 
 **8c. Base scratch→SPC, 700 clips, pooled over padding × position (%):**
