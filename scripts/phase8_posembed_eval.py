@@ -42,15 +42,33 @@ from ssmquant.data.length_variants import (  # noqa: E402
     PADDINGS, POSITIONS, fbank_pad, frames_for_seconds, item_seed, noise_waveform, offset_for,
 )
 
-VARIANTS = ("resample", "tile", "oracle_tile", "timemean", "chunk_max", "chunk_mean")
+VARIANTS = ("resample", "tile", "oracle_tile", "timemean", "chunk_max", "chunk_mean",
+            # step 7 (DECISIONS.md 2026-12-27): class-token placement, embeddings as released
+            "cls_content", "cls_center")
+ARCHS = {"base_v1": (768, "v1"), "small_v2": (384, "v2")}
+
+
+class _RandShim:
+    """AuM picks the class-token slot via random.randint when
+    if_random_cls_token_position=True; this returns the slot we choose."""
+    pos = None
+
+    def randint(self, a, b):
+        assert a <= self.pos <= b, (a, self.pos, b)
+        return self.pos
+
+
+SHIM = _RandShim()
 PATCH = 16
 NF = 8  # frequency patches (128 mel / 16)
 
 
 class AuMPos(AuM):
-    def __init__(self, device):
+    def __init__(self, device, ckpt=None, arch="base_v1"):
+        self.ckpt, (self.embed_dim, self.bimamba) = ckpt, ARCHS[arch]
         super().__init__(device)
-        super().set_frames(NATIVE_FRAMES)
+        sys.modules["src.models.mamba_models"].random = SHIM
+        self.set_frames_raw(NATIVE_FRAMES)
         pe = self.model.pos_embed.pos_embed.detach().clone()  # (1, 1 + 64, C), class token first
         assert pe.shape[1] == 1 + NF * 8, pe.shape
         self.native_model, self.native_pe = self.model, pe
@@ -59,6 +77,19 @@ class AuMPos(AuM):
         self.model = None
         self.base_pe = None
 
+    def set_frames_raw(self, n):
+        if self.ckpt is None:
+            return AuM.set_frames(self, n)  # the released base checkpoint, exactly as before
+        self.model = None
+        torch.cuda.empty_cache()
+        self.model = self._models.AudioMamba(
+            spectrogram_size=(128, n), patch_size=(16, 16), strides=(16, 16),
+            embed_dim=self.embed_dim, num_classes=len(self.idx2word), imagenet_pretrain=False,
+            imagenet_pretrain_path=None, aum_pretrain=True, aum_pretrain_path=self.ckpt,
+            bimamba_type=self.bimamba,
+        ).to(self.device).eval()
+        self._frames = n
+
     def set_frames(self, n):
         if n == self._frames:
             return
@@ -66,7 +97,7 @@ class AuMPos(AuM):
             self.model, self._frames = self.native_model, n
             self.base_pe = self.native_pe  # never a variant-modified copy
         else:
-            super().set_frames(n)
+            self.set_frames_raw(n)
             self.base_pe = self.model.pos_embed.pos_embed.detach().clone()
 
     def _set_grid(self, grid):
@@ -93,6 +124,13 @@ class AuMPos(AuM):
         self.set_frames(fb.shape[0])
         T = (self.base_pe.shape[1] - 1) // NF
         assert NF * T + 1 == self.base_pe.shape[1]
+        if variant in ("cls_content", "cls_center"):
+            # class token placed in frequency row 4 at the word's first (or central) time patch,
+            # instead of at N//2 = 4T (row 4, time 0). Embeddings as released.
+            self.model.pos_embed.pos_embed.data.copy_(self.base_pe)
+            SHIM.pos = NF // 2 * T + min(t0 + (3 if variant == "cls_center" else 0), T - 1)
+            x = self._norm(fb).unsqueeze(0)
+            return self.idx2word[int(self.model(x, if_random_cls_token_position=True).argmax(-1))]
         if variant == "resample":
             self.model.pos_embed.pos_embed.data.copy_(self.base_pe)
         elif variant in ("tile", "oracle_tile"):
@@ -109,6 +147,8 @@ class AuMPos(AuM):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", choices=["aum"], default="aum")  # passed by the shared Modal runner
+    ap.add_argument("--ckpt", default=None, help="absolute path; default: the released base AudioSet SPC checkpoint")
+    ap.add_argument("--arch", choices=list(ARCHS), default="base_v1")
     ap.add_argument("--manifest", default="results/phase8_confirm_manifest.json")
     ap.add_argument("--lengths", type=float, nargs="+", default=[2, 3, 5, 10])
     ap.add_argument("--variants", nargs="+", default=list(VARIANTS), choices=VARIANTS)
@@ -139,7 +179,7 @@ def main():
         a, sr = sf.read(RAW / m["source_clip"], dtype="float32")
         assert sr == SR
         clips.append((m, a, raw_fbank(a)))
-    model = AuMPos(device)
+    model = AuMPos(device, args.ckpt, args.arch)
 
     groups = [("native", None, None)] + [(L, p, q) for L in lengths for p in PADDINGS for q in POSITIONS]
     with open(out, "a") as f:

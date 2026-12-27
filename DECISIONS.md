@@ -2,6 +2,291 @@
 
 Every design choice and deviation from the project brief, with the reason. Newest entries at the top.
 
+## 2026-12-27 — Paper revision after steps 7–8, and corrections from review before it shipped
+
+The paper now covers three checkpoints, the causal localization and the
+second-checkpoint quantization replication. Review of the first draft caught,
+and the paper now fixes:
+- Scratch localization overclaimed ("entire loss created in 3–7"): blocks 8–16
+  add 10–14 pp when the class token is left wrong. The clean two-sided result
+  is stated for base-AudioSet only.
+- "Every checkpoint still loses 33–48 pp at 10 s with native embeddings": wrong;
+  the losses are 85 / 89 / 48 pp.
+- The −0.16 at 5 s, blocks 12–14, is the both-patch (word-only is −0.17 to −0.19).
+- "Class-token-only gives nearly the same curve": not at blocks 17–18 (3 s, block
+  17: −0.05 vs 0.42 for both); the word tokens carry part of the error there.
+- Title "Why …" → "Where …" (we show where, not why). Title remains the user's call.
+- Windows are 2–5 pp below native, not 2–4; "two initializations" → three;
+  noise-ratio claim scoped (the +1.1 pp effects are only ≈ 2× run noise);
+  H7c-2 failure now stated in the paper.
+- Survey: constant-Δ blocks of the SPC / VGGSound / VoxCeleb fine-tunes are exactly the
+  AudioSet-trained model's 16 plus block 14; EPIC-Sounds has 5 of those
+  input-dependent again and 2 new ones.
+
+## 2026-12-27 — Phase 8 step 8 RESULTS (8c, 8d): the quantization × length effect replicates on a second checkpoint; per-input out_proj scale removes most but not all of it there
+
+**8c. Base scratch→SPC, 700 clips, pooled over padding × position (%):**
+
+| | native | 2 s | 3 s | 5 s |
+|---|---|---|---|---|
+| FP | 93.4 | 83.9 | 56.9 | 19.1 |
+| W8A16 | 93.4 | 83.9 | 56.9 | 19.1 |
+| static W8A8 (3 seeds) | 93.3 | 82.6 | 52.8 | 16.5 |
+| only out_proj quantized (s0) | 92.9 | 82.8 | 52.4 | 16.4 |
+| dynout (s0) | 93.0 | 83.8 | 55.6 | 18.8 |
+
+Excess drop over AST (static, seeds pooled): native +0.2 [−0.7, 1.1]; 2 s
++1.1 [0.4, 1.7]; 3 s **+3.9 [3.0, 4.8]**; 5 s +2.1 [1.2, 3.1].
+- H8c-1 **pass**. Same shape as the paper checkpoint (+0.7 / +3.3 / +4.7 / +0.7),
+  smaller at 2 s.
+- H8c-2 **pass**: quantizing only out_proj's input gives ≥ the whole static drop
+  (share 1.09 at 3 s; excess +4.3 [3.3, 5.3]).
+- H8c-3 **fail, narrowly**: dynout excess at 3 s +1.1 [0.5, 1.9] (> 1 pp, CI
+  excludes 0). It removes ≈ 71% of the excess at 3 s and all of it at 2 s
+  (−0.1) and 5 s (−0.4). In the paper checkpoint it removed all of it. The
+  paper must say "most" for this checkpoint.
+
+**8d. FP at 10 s on the 700 fresh clips:** AST 72.9, AuM (base AudioSet) 9.1.
+(140-clip numbers were 74.5 and 9.5.) The paper's 10 s numbers switch to these.
+
+## 2026-12-27 — Phase 8 step 8 RESULTS (8a, 8b): the damage is created in a narrow band of blocks, a different band in each checkpoint, and it is written into the class token
+
+Data `results/phase8_s8_{drop,patch}_*.jsonl.gz`, summary
+`results/phase8_step8_summary.json` (`scripts/phase8_analyze_step8.py`,
+10,000 resamples). fbank-pad, word at start, tiled embeddings, 700 clips.
+
+**8a. Token-drop, base AudioSet→SPC.** Wiring: drop@−1 = NATIVE on 700/700 at
+both lengths. Accuracy when padding is deleted after block l (NATIVE 94.4):
+
+| l | −1…7 | 8–16 | 17 | 18 | 19 | 20 | 21–23 (= LONG) |
+|---|---|---|---|---|---|---|---|
+| 3 s | 94.4 | 94.0–94.7 | 92.0 | 86.0 | 83.9 | 76.6 | 75.9 |
+| 5 s | 94.4 | 93.6–94.3 | 82.9 | 59.7 | 40.3 | 32.4 | 31.9 |
+
+- H8a-1 **pass**: NATIVE − drop@16 = −0.1 [−1.0, 0.7] (3 s), +0.1 [−1.0, 1.3] (5 s).
+  Blocks 0–16 seeing 2.25× / 3.9× as many tokens do no measurable damage.
+- H8a-2 **pass**: drop@20 is within 0.7 / 0.6 pp of LONG; blocks 17–20 seeing the
+  padding create the whole loss. Together with 7c (restoring the class token
+  after block 19 restores the answer) the error is created in blocks 17–20 and
+  carried by the class token. The step 7 hedge is lifted for this checkpoint.
+
+**8b. Base scratch→SPC (Δ live in 24/24).** Wiring 700/700. NATIVE 93.4,
+LONG 71.1 (3 s) / 31.0 (5 s).
+- Patching both (and class token alone) at block 7 recovers 0.99 [0.95, 1.04] (3 s),
+  1.00 [0.98, 1.01] (5 s); < 0.2 through block 2 (3 s) / 3 (5 s).
+  Word-token-only patching never exceeds 0.39.
+- Token-drop: drop@2 ≈ NATIVE (93.4 / 92.3); accuracy falls over blocks 3–7
+  (5 s: 87.0, 78.6, 77.0, 75.3, 44.9) and keeps falling slowly after
+  (drop@16 32.1, LONG 31.0). So in this checkpoint the error is created in
+  blocks 3–7; once the class token is wrong, later blocks that still see the
+  padding make it slightly worse (drop recovery 0.44 at 7 vs patching 0.99 at
+  7: with a clean class token at 7, later exposure does no harm).
+- H8b **pass** (directional): first block with both-recovery > 0.8 is 7 in
+  base-scratch vs 19 in base-AudioSet. The late localisation in base-AudioSet is
+  a property of that checkpoint, not of depth. It coincides with its 7 live-Δ
+  blocks (12, 15, 17–21): correlational, not tested causally.
+
+Common to both checkpoints: the error is created in a short band of blocks
+(3–7 / 17–20), it is the class token that acquires it (class-token patching
+alone recovers ≥ 0.96 at the end of the band in both: 0.968 / 0.995 at block 7 in base-scratch; 0.885 / 0.872 at block 19 and 1.0 from block 20 in base-AudioSet), and the word tokens'
+own representations matter little (word-only recovery ≤ 0.44).
+
+## 2026-12-27 — Phase 8 step 8 PRE-REGISTRATION: causal token-drop control, second-checkpoint patching, quantization on a second checkpoint (written before the run)
+
+Prompted by review of step 7: output patching shows blocks 17–20 are
+*sufficient* to re-create the error; it does not show the error is *created*
+there, and everything mechanistic and all quantization results are on one
+checkpoint.
+
+**8a. Token-drop control (base AudioSet→SPC; `phase8_patching_eval.py
+--drop-only`).** LONG pass as in 7c (fbank-pad, start, tiled embeddings,
+3 s and 5 s, 700 clips). After block l ∈ {−1, 0, …, 23} delete all padding
+tokens, keep the 64 word tokens + class token in native order, run the rest on
+65 tokens. No native activations are transplanted.
+- Wiring: drop@−1 reproduces the NATIVE prediction on ≥ 699/700 clips (float
+  noise allowed for at most 1).
+- H8a-1: acc(drop@16) within 3 pp of NATIVE at both lengths (paired bootstrap
+  CI of NATIVE − drop@16 contains values ≤ 3 and its point estimate is ≤ 3) —
+  i.e. letting blocks 0–16 see the padding does no damage by itself.
+- H8a-2: acc(drop@20) ≤ acc(LONG) + 0.2·(acc(NATIVE) − acc(LONG)) — blocks
+  17–20 seeing the padding account for ≥ 80% of the loss.
+- If H8a-1 fails, "damage enters at 17–20" is withdrawn.
+
+**8b. Same analysis on base scratch→SPC** (Fo-Bi, Δ live in 24/24). Patching
+(shared/cls/both at all 24 blocks) and token-drop, 3 s and 5 s.
+- H8b (weak, directional): the block where both-patching recovery first exceeds
+  0.8 is earlier in base-scratch than in base-AudioSet (19), because base-scratch
+  mixes tokens in every block. If it is ≥ 19 too, the late-block localisation
+  is a depth property of AuM, not of the Δ collapse; reported either way.
+
+**8c. Quantization on base scratch→SPC.** Same eval as step 4 (700 clips,
+noise + fbank-pad × start/middle/end; native, 2, 3, 5 s): fp, w8a16, static
+per-tensor W8A8 (calibration seeds 0, 1, 2), only_out_proj (seed 0), dynout
+(seed 0). AST baseline: the existing step 4 files.
+- H8c-1: AuM-scratch excess drop over AST (static W8A8, seeds pooled) at 3 s > 0
+  with CI excluding 0.
+- H8c-2: only_out_proj's drop at 3 s ≥ 50% of the full static drop.
+- H8c-3: dynout's excess at 3 s ≤ 1 pp, or its CI contains 0.
+If H8c-1 fails, every quantization claim in the paper is scoped to the one
+checkpoint.
+
+**8d. AST and AuM FP at 10 s on the 700 fresh clips** (`phase8_quant_length_eval.py
+--conditions fp --lengths 10`), so 10 s numbers come from the same clip set as
+the rest. Descriptive.
+
+Bootstrap resamples raised to 10,000 for patching recovery CIs too (step 7 used
+2,000; regenerated, conclusions unchanged unless noted).
+
+## 2026-12-27 — Phase 8 step 7 RESULTS: the length cliff holds in all three released SPC checkpoints; Δ collapse is not its cause; damage enters at blocks 17–20
+
+Data: `results/phase8_s7_*.jsonl.gz`, summary `results/phase8_step7_summary.json`
+(`scripts/phase8_analyze_step7.py`). 700 fresh clips; FP; accuracy pooled over
+noise/fbank-pad × start/middle/end.
+
+**7b. Other checkpoints (resample, %):**
+
+| checkpoint | Δ live | native | 2 s | 3 s | 5 s | 10 s | chunk_max 10 s |
+|---|---|---|---|---|---|---|---|
+| base AudioSet→SPC (paper) | 7/24 | 94.4 | 86.1 | 62.7 | 25.7 | 9.1 | ≈90 |
+| base scratch SPC | 24/24 | 93.4 | 83.9 | 56.9 | 19.1 | 4.4 | 89.6 |
+| small ImageNet→SPC (Bi-Bi) | 24/24 | 97.4 | 92.0 | 85.2 | 65.0 | 30.6 | 95.4 |
+
+- H7b-1 (native − 3 s ≥ 15 pp, CI excludes 15): **pass** base-scratch (36.6
+  [34.1, 38.9]); **fail** Small (12.2 [10.3, 14.2]): Small's cliff is later
+  (−32 pp at 5 s, −67 at 10 s), not absent.
+- H7b-2 (Δ collapse not the cause): **pass** — base-scratch has every Δ live and the
+  steepest cliff of the three.
+- H7b-3 (oracle_tile − resample within ±3 pp at 3 s): **fail, narrowly**:
+  base-scratch +3.5 [2.5, 4.6], Small +3.0 [1.7, 4.3]. At 10 s, Small
+  +18.9 (49.5 vs 30.6). So in these two checkpoints position-embedding
+  resampling is a minority contributor (largest for Small at 10 s); with oracle
+  embeddings both still lose 33 (scratch, 3 s) and 48 pp (Small, 10 s). The
+  paper's "not the position embeddings" must be stated per checkpoint, not as a
+  general claim.
+- H7b-4 (chunk_max 10 s within 8 pp of native): **pass** both (3.8, 2.1 pp).
+
+**7c. Patching (base AudioSet→SPC, fbank-pad, word at start, tiled embeddings).**
+Wiring check passed: patching the class token at block 23 reproduces NATIVE on
+700/700 at both lengths. acc NATIVE 94.4; LONG 75.9 (3 s), 31.9 (5 s).
+Recovery R(l) (fraction of the lost accuracy restored):
+
+| block l | ≤11 | 12–16 | 17 | 18 | 19 | 20–23 |
+|---|---|---|---|---|---|---|
+| both, 3 s | ≈0 | −0.02…0.15 | 0.42 | 0.77 | 0.93 | 1.0 |
+| both, 5 s | ≈0 | −0.16…−0.06 | 0.20 | 0.47 | 0.90 | 1.0 |
+| class token only, 3 s | ≈0 | ≈0 | −0.05 | 0.52 | 0.89 | 1.0 |
+| class token only, 5 s | ≈0 | ≈0 | 0.03 | 0.31 | 0.87 | 1.0 |
+| word tokens only, 3 s / 5 s (max) | | | 0.42 / 0.17 | 0.44 / 0.15 | | 0 |
+
+Cosine LONG vs NATIVE at the word tokens: 1.000 through block 4, ≥ 0.99 through
+11, ≈0.96 (3 s) / 0.92 (5 s) at 12–16, then 0.88→0.59 (3 s), 0.77→0.35 (5 s)
+over 17–21.
+- H7c-1 (original, mis-specified): **fail**, as the amendment predicted.
+- H7c-1′: **split** (regraded after review). Reaches ≥ 0.8 by block 23: **pass**
+  (1.0 from block 20; < 0.2 through block 16, > 0.8 from block 19, both lengths).
+  Non-decreasing up to noise: **fail at 5 s** — both-patching at blocks 12–14 gives
+  R = −0.15…−0.16 (CI ≈ [−0.21, −0.11]), ≈ −10 pp of accuracy; at 3 s it is
+  within noise (CI spans 0). The extra tokens do their
+  damage in blocks 17–19, which in this checkpoint are among the 7 blocks
+  whose Δ is input-dependent (12, 15, 17–21). Block 12 (also live) is where the
+  word-token cosine first drops (0.99→0.96/0.92), with no accuracy effect.
+- H7c-2: **fail** (regraded after review). Its first half holds (class-token-only
+  recovery ≥ 0.8 only at blocks ≥ 19 — the entry said "≥ 20"; it is 19). Its
+  claim that the damage is carried by the word tokens does not: word-token-only
+  beats class-token-only at 13–16 (3 s) by ≈ 0.02, within noise, and word-token
+  recovery never exceeds 0.44 (3 s) / 0.17 (5 s). The data point the other way:
+  the class token acquires the error in blocks 17–19.
+  Word-token patching at 12–16 *hurts* at 5 s (R ≈ −0.17): native word
+  representations are inconsistent with a long context.
+- What output patching licenses: restoring the stream after block l is enough
+  only if blocks > l do no further damage, so blocks 17–20 are *sufficient* to
+  re-create the error from the (unpatched) padding tokens. It does not show the
+  error is *created* there rather than that these are the only blocks in this
+  checkpoint with memory beyond ~2 tokens. Wording until a causal control runs:
+  "the class token acquires the error in blocks 17–20 in this checkpoint".
+- Correlational only: the alignment of 17–19 with the live-Δ blocks is an
+  observation about one checkpoint; base-scratch has live Δ everywhere and a
+  cliff too, so live-vs-dead Δ is not by itself the mechanism.
+
+**7d. Class-token placement:** **fail** (cls_content − resample at 3 s = −8.5
+[−10.0, −7.0]); cls_center also costs 5 pp at native. Moving the class token is
+out of distribution for a model fine-tuned with it at N/2, so this test cannot
+tell whether readout distance matters. Sanity: at word-at-start cls_content is
+the same position as resample and gives identical accuracy (59.21 both).
+
+**Memory-length caveat.** `mem_*` in the survey uses Δ = softplus(bias); that
+is exact only where Δ is input-independent. For live-Δ blocks it is a nominal
+value and is not used for claims.
+
+## 2026-12-27 — Phase 8 step 7 PRE-REGISTRATION: generality across checkpoints, and where in the network extra tokens break AuM (written before the full run)
+
+Motivation: the paper's two weakest points are (i) one checkpoint and (ii) "the
+cliff comes from processing a longer sequence" with no localisation.
+
+**7a. Checkpoint survey (CPU, already run; no hypothesis, descriptive).** All 16
+released AuM checkpoints (README tables), `scripts/phase8_ckpt_survey.py`,
+`results/phase8_ckpt_survey.json`. Seen before this entry was written:
+input-independent Δ in 17/24 blocks for base-AudioSet → {SPC, VGGSound,
+VoxCeleb}, 13/24 → Epic; 16/24 in base-scratch-AudioSet; 11/24 in
+base-scratch-VGGSound; 0/24 in the other 4 base-scratch and all 6 Small
+(ImageNet-init, Bi-Bi). So the Δ collapse arises in AudioSet (pre)training of
+Fo-Bi base models and is inherited by fine-tuning; it is not universal.
+
+**7b. Is the FP length cliff specific to one checkpoint?** Same eval as step 6
+(700 fresh clips, noise + fbank-pad × start/middle/end, 2/3/5/10 s) on the two
+other released SPC checkpoints: base-scratch (Fo-Bi, Δ live in 24/24) and
+Small-ImageNet (Bi-Bi, Δ live). Variants resample, oracle_tile, chunk_max,
+chunk_mean.
+- H7b-1 (generality): FP accuracy pooled over cells at 3 s is ≥ 15 pp below
+  native for each checkpoint. Criterion: paired-bootstrap 95% CI of native − 3 s
+  excludes 15.
+- H7b-2 (Δ collapse is not the cause): base-scratch (live Δ) has a cliff too, by
+  H7b-1. If base-scratch has no cliff while base-AudioSet does, the collapse
+  stays a candidate cause and the paper says so.
+- H7b-3 (position embeddings): oracle_tile − resample at 3 s within ±3 pp for each.
+- H7b-4 (windowing): chunk_max at 10 s within 8 pp of native, for each.
+
+**7c. Activation patching (base-AudioSet SPC).** `scripts/phase8_patching_eval.py`.
+LONG = word fbank + zero frames to L s, word at start, tiled position
+embeddings, so the first 8 time columns per frequency row (64 tokens) equal
+NATIVE exactly, embeddings included. At the output of block l ∈ 0..23 we
+overwrite LONG's residual stream with NATIVE's at {64 shared tokens, class
+token, both}, L ∈ {3, 5} s, 700 clips. Plus cosine similarity LONG vs NATIVE
+per block at shared tokens and the class token.
+Wiring check (smoke, 6 clips; required to pass on all 700): patching the class
+token at block 23 reproduces the NATIVE prediction exactly.
+Primary quantity: accuracy recovery R(l, kind) = (acc_patched − acc_long) /
+(acc_native − acc_long).
+- H7c-1: patching both at block l recovers ≥ 80% for small l, and recovery
+  falls as l grows; we report the earliest l where both-recovery < 50% as the
+  layer range where extra tokens start to matter.
+- H7c-2: class-token-only patching recovers ≥ 80% only at the last few
+  blocks (≥ 20); shared-token-only patching at middle blocks recovers more
+  than class-token-only, i.e. the damage is carried by the word's tokens, not
+  only by the readout.
+**Amendment (2026-12-27, after the 6-clip smoke and before any full-run
+result): H7c-1 as written has the direction backwards.** Overwriting the stream
+at the output of block l removes only damage done in blocks ≤ l; blocks > l
+still read the padding tokens. So recovery should be ≈ 0 at small l and rise
+with l (smoke: both@0 recovers 0 at 5 s). H7c-1 is replaced by: H7c-1′ —
+recovery(both, l) is non-decreasing in l up to noise and reaches ≥ 0.8 by block
+23; the blocks where it rises from < 0.2 to > 0.8 are where the extra tokens
+damage the word/class representation. The original H7c-1 is recorded as
+mis-specified and will be reported as failed, not dropped.
+No numeric threshold is pre-specified for the l at which it changes;
+those are descriptive. Smoke (6 clips) showed cosine similarity ≥ 0.99 through
+block 8 and falling after block 12 — seen before writing; not a hypothesis.
+
+**7d. Class-token placement (base-AudioSet SPC).** The class token sits at
+N/2 = row 4, time 0; for word-at-start inputs it is adjacent to the word's row-4
+tokens anyway, but for middle/end it is far. Variants cls_content (class token
+at the word's first time patch of row 4) and cls_center (+3 patches).
+- H7d: cls_content − resample at 3 s, pooled over padding × position, ≥ +5 pp
+  (CI excludes 0) → readout distance is part of the cliff; otherwise not.
+
+Analysis: `scripts/phase8_analyze_step7.py`, paired cluster bootstrap over clips,
+10,000 resamples, as in steps 4–6.
+
 ## 2026-12-27 — Step 6 checks + corrections to the step 5 checkpoint finding and step 6 wording
 
 **Step 6 checks (existing data).** Oracle wiring: tile and oracle_tile

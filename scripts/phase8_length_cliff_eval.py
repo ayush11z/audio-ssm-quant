@@ -133,7 +133,7 @@ class AuM:
             spectrogram_size=(NUM_MEL_BINS, n_frames), patch_size=(16, 16), strides=(16, 16),
             embed_dim=768, num_classes=len(self.idx2word), imagenet_pretrain=False,
             imagenet_pretrain_path=None, aum_pretrain=True,
-            aum_pretrain_path="exps/speechcommands/models/aum-base_audioset-spc_v2.pth",
+            aum_pretrain_path=getattr(self, "CKPT", None) or "exps/speechcommands/models/aum-base_audioset-spc_v2.pth",
             bimamba_type="v1",
         ).to(self.device).eval()
         self._frames = n_frames
