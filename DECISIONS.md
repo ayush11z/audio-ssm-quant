@@ -48,6 +48,15 @@ Primary quantity: accuracy recovery R(l, kind) = (acc_patched − acc_long) /
   blocks (≥ 20); shared-token-only patching at middle blocks recovers more
   than class-token-only, i.e. the damage is carried by the word's tokens, not
   only by the readout.
+**Amendment (2026-12-27, after the 6-clip smoke and before any full-run
+result): H7c-1 as written has the direction backwards.** Overwriting the stream
+at the output of block l removes only damage done in blocks ≤ l; blocks > l
+still read the padding tokens. So recovery should be ≈ 0 at small l and rise
+with l (smoke: both@0 recovers 0 at 5 s). H7c-1 is replaced by: H7c-1′ —
+recovery(both, l) is non-decreasing in l up to noise and reaches ≥ 0.8 by block
+23; the blocks where it rises from < 0.2 to > 0.8 are where the extra tokens
+damage the word/class representation. The original H7c-1 is recorded as
+mis-specified and will be reported as failed, not dropped.
 No numeric threshold is pre-specified for the l at which it changes;
 those are descriptive. Smoke (6 clips) showed cosine similarity ≥ 0.99 through
 block 8 and falling after block 12 — seen before writing; not a hypothesis.
