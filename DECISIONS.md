@@ -2,6 +2,48 @@
 
 Every design choice and deviation from the project brief, with the reason. Newest entries at the top.
 
+## 2026-12-27 — Phase 8 step 8 RESULTS (8a, 8b): the damage is created in a narrow band of blocks, a different band in each checkpoint, and it is written into the class token
+
+Data `results/phase8_s8_{drop,patch}_*.jsonl.gz`, summary
+`results/phase8_step8_summary.json` (`scripts/phase8_analyze_step8.py`,
+10,000 resamples). fbank-pad, word at start, tiled embeddings, 700 clips.
+
+**8a. Token-drop, base AudioSet→SPC.** Wiring: drop@−1 = NATIVE on 700/700 at
+both lengths. Accuracy when padding is deleted after block l (NATIVE 94.4):
+
+| l | −1…7 | 8–16 | 17 | 18 | 19 | 20 | 21–23 (= LONG) |
+|---|---|---|---|---|---|---|---|
+| 3 s | 94.4 | 94.0–94.7 | 92.0 | 86.0 | 83.9 | 76.6 | 75.9 |
+| 5 s | 94.4 | 93.6–94.3 | 82.9 | 59.7 | 40.3 | 32.4 | 31.9 |
+
+- H8a-1 **pass**: NATIVE − drop@16 = −0.1 [−1.0, 0.7] (3 s), +0.1 [−1.0, 1.3] (5 s).
+  Blocks 0–16 seeing 2.25× / 3.9× as many tokens do no measurable damage.
+- H8a-2 **pass**: drop@20 is within 0.7 / 0.6 pp of LONG; blocks 17–20 seeing the
+  padding create the whole loss. Together with 7c (restoring the class token
+  after block 19 restores the answer) the error is created in blocks 17–20 and
+  carried by the class token. The step 7 hedge is lifted for this checkpoint.
+
+**8b. Base scratch→SPC (Δ live in 24/24).** Wiring 700/700. NATIVE 93.4,
+LONG 71.1 (3 s) / 31.0 (5 s).
+- Patching both (and class token alone) at block 7 recovers 0.99 [0.95, 1.04] (3 s),
+  1.00 [0.98, 1.01] (5 s); < 0.2 through block 2 (3 s) / 3 (5 s).
+  Word-token-only patching never exceeds 0.39.
+- Token-drop: drop@2 ≈ NATIVE (93.4 / 92.3); accuracy falls over blocks 3–7
+  (5 s: 87.0, 78.6, 77.0, 75.3, 44.9) and keeps falling slowly after
+  (drop@16 32.1, LONG 31.0). So in this checkpoint the error is created in
+  blocks 3–7; once the class token is wrong, later blocks that still see the
+  padding make it slightly worse (drop recovery 0.44 at 7 vs patching 0.99 at
+  7: with a clean class token at 7, later exposure does no harm).
+- H8b **pass** (directional): first block with both-recovery > 0.8 is 7 in
+  base-scratch vs 19 in base-AudioSet. The late localisation in base-AudioSet is
+  a property of that checkpoint, not of depth. It coincides with its 7 live-Δ
+  blocks (12, 15, 17–21): correlational, not tested causally.
+
+Common to both checkpoints: the error is created in a short band of blocks
+(3–7 / 17–20), it is the class token that acquires it (class-token patching
+alone recovers ≥ 0.97 at the end of the band in both), and the word tokens'
+own representations matter little (word-only recovery ≤ 0.44).
+
 ## 2026-12-27 — Phase 8 step 8 PRE-REGISTRATION: causal token-drop control, second-checkpoint patching, quantization on a second checkpoint (written before the run)
 
 Prompted by review of step 7: output patching shows blocks 17–20 are
