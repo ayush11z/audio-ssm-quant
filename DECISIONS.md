@@ -2,6 +2,76 @@
 
 Every design choice and deviation from the project brief, with the reason. Newest entries at the top.
 
+## 2026-12-27 — Phase 8 step 7 RESULTS: the length cliff holds in all three released SPC checkpoints; Δ collapse is not its cause; damage enters at blocks 17–20
+
+Data: `results/phase8_s7_*.jsonl.gz`, summary `results/phase8_step7_summary.json`
+(`scripts/phase8_analyze_step7.py`). 700 fresh clips; FP; accuracy pooled over
+noise/fbank-pad × start/middle/end.
+
+**7b. Other checkpoints (resample, %):**
+
+| checkpoint | Δ live | native | 2 s | 3 s | 5 s | 10 s | chunk_max 10 s |
+|---|---|---|---|---|---|---|---|
+| base AudioSet→SPC (paper) | 7/24 | 94.4 | 86.1 | 62.7 | 25.7 | 9.1 | ≈90 |
+| base scratch SPC | 24/24 | 93.4 | 83.9 | 56.9 | 19.1 | 4.4 | 89.6 |
+| small ImageNet→SPC (Bi-Bi) | 24/24 | 97.4 | 92.0 | 85.2 | 65.0 | 30.6 | 95.4 |
+
+- H7b-1 (native − 3 s ≥ 15 pp, CI excludes 15): **pass** base-scratch (36.6
+  [34.1, 38.9]); **fail** Small (12.2 [10.3, 14.2]): Small's cliff is later
+  (−32 pp at 5 s, −67 at 10 s), not absent.
+- H7b-2 (Δ collapse not the cause): **pass** — base-scratch has every Δ live and the
+  steepest cliff of the three.
+- H7b-3 (oracle_tile − resample within ±3 pp at 3 s): **fail, narrowly**:
+  base-scratch +3.5 [2.5, 4.6], Small +3.0 [1.7, 4.3]. At 10 s, Small
+  +18.9 (49.5 vs 30.6). So in these two checkpoints position-embedding
+  resampling is a minority contributor (largest for Small at 10 s); with oracle
+  embeddings both still lose 33 (scratch, 3 s) and 48 pp (Small, 10 s). The
+  paper's "not the position embeddings" must be stated per checkpoint, not as a
+  general claim.
+- H7b-4 (chunk_max 10 s within 8 pp of native): **pass** both (3.8, 2.1 pp).
+
+**7c. Patching (base AudioSet→SPC, fbank-pad, word at start, tiled embeddings).**
+Wiring check passed: patching the class token at block 23 reproduces NATIVE on
+700/700 at both lengths. acc NATIVE 94.4; LONG 75.9 (3 s), 31.9 (5 s).
+Recovery R(l) (fraction of the lost accuracy restored):
+
+| block l | ≤11 | 12–16 | 17 | 18 | 19 | 20–23 |
+|---|---|---|---|---|---|---|
+| both, 3 s | ≈0 | −0.02…0.15 | 0.42 | 0.77 | 0.93 | 1.0 |
+| both, 5 s | ≈0 | −0.16…−0.06 | 0.20 | 0.47 | 0.90 | 1.0 |
+| class token only, 3 s | ≈0 | ≈0 | −0.05 | 0.52 | 0.89 | 1.0 |
+| class token only, 5 s | ≈0 | ≈0 | 0.03 | 0.31 | 0.87 | 1.0 |
+| word tokens only, 3 s / 5 s (max) | | | 0.42 / 0.17 | 0.44 / 0.15 | | 0 |
+
+Cosine LONG vs NATIVE at the word tokens: 1.000 through block 4, ≥ 0.99 through
+11, ≈0.96 (3 s) / 0.92 (5 s) at 12–16, then 0.88→0.59 (3 s), 0.77→0.35 (5 s)
+over 17–21.
+- H7c-1 (original, mis-specified): **fail**, as the amendment predicted.
+- H7c-1′: **pass** — recovery(both) reaches 1.0 by block 20; it is < 0.2 through
+  block 16 and > 0.8 from block 19, at both lengths. The extra tokens do their
+  damage in blocks 17–19, which in this checkpoint are among the 7 blocks
+  whose Δ is input-dependent (12, 15, 17–21). Block 12 (also live) is where the
+  word-token cosine first drops (0.99→0.96/0.92), with no accuracy effect.
+- H7c-2: **pass** — class-token-only recovery ≥ 0.8 only at blocks ≥ 19;
+  word-token-only patching beats class-token-only at blocks 13–17 (3 s), but
+  only at 17 at 5 s, and never exceeds 0.44. The damage is carried mainly by
+  what the class token reads in blocks 17–19, not by corrupted word tokens.
+  Word-token patching at 12–16 *hurts* at 5 s (R ≈ −0.17): native word
+  representations are inconsistent with a long context.
+- Correlational only: the alignment of 17–19 with the live-Δ blocks is an
+  observation about one checkpoint; base-scratch has live Δ everywhere and a
+  cliff too, so live-vs-dead Δ is not by itself the mechanism.
+
+**7d. Class-token placement:** **fail** (cls_content − resample at 3 s = −8.5
+[−10.0, −7.0]); cls_center also costs 5 pp at native. Moving the class token is
+out of distribution for a model fine-tuned with it at N/2, so this test cannot
+tell whether readout distance matters. Sanity: at word-at-start cls_content is
+the same position as resample and gives identical accuracy (59.21 both).
+
+**Memory-length caveat.** `mem_*` in the survey uses Δ = softplus(bias); that
+is exact only where Δ is input-independent. For live-Δ blocks it is a nominal
+value and is not used for claims.
+
 ## 2026-12-27 — Phase 8 step 7 PRE-REGISTRATION: generality across checkpoints, and where in the network extra tokens break AuM (written before the full run)
 
 Motivation: the paper's two weakest points are (i) one checkpoint and (ii) "the

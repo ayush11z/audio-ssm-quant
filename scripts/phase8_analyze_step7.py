@@ -133,6 +133,9 @@ def patching(out):
         both = o["recovery"]["both"]
         o["H7c1_first_block_both_below_0.5"] = next((l for l, v in enumerate(both) if v is not None and v < 0.5), None)
         o["H7c1_both_early_ge_0.8"] = both[0] is not None and both[0] >= 0.8
+        o["H7c1prime_both_at_23"] = both[23]
+        o["H7c1prime_last_block_both_lt_0.2"] = max((l for l, v in enumerate(both) if v is not None and v < 0.2), default=None)
+        o["H7c1prime_first_block_both_gt_0.8"] = next((l for l, v in enumerate(both) if v is not None and v > 0.8), None)
         cls = o["recovery"]["cls"]
         o["H7c2_cls_ge_0.8_blocks"] = [l for l, v in enumerate(cls) if v is not None and v >= 0.8]
         o["H7c2_shared_gt_cls_mid_blocks"] = [l for l in range(8, 20)
