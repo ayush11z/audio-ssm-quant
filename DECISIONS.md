@@ -2,6 +2,40 @@
 
 Every design choice and deviation from the project brief, with the reason. Newest entries at the top.
 
+## 2026-12-27 — Step 6 checks + corrections to the step 5 checkpoint finding and step 6 wording
+
+**Step 6 checks (existing data).** Oracle wiring: tile and oracle_tile
+predictions identical at position=start (5600/5600, anchor 0), differ at
+middle (1453/5600) and end (761/5600); content tokens 0 / 6–8 / 12–16 at
+3s. **Cleanest single test of "length alone"**: tile, fbankpad, start, so
+the first 8 time patches are the native input with native embeddings and
+only trailing zero-padding tokens are added: .944 / .910 / .759 / .319 /
+.106 at native/2/3/5/10s.
+
+**Wording corrections to step 6:** chunk_max does not "fully restore":
+it is flat at ~.90 (noise .87, fbankpad .93), ~4pp under native; AST was
+never chunked, so no comparison is made. The cliff is "not the position
+embeddings; which component (bidirectional scans, frequency-major token
+interleaving, middle class-token readout) is open"; do not attribute it
+to the SSM scan specifically.
+
+**Checkpoint finding, corrected** (raw .pth, abs-max per block, CPU):
+- Δ is input-independent in 17/24 blocks (all but 12, 15–21): both the
+  x_proj Δ rows and dt_proj.weight are 2.4e-38, so Δ = softplus(dt_proj.bias).
+  B/C rows (x_proj rows 48–79) stay nonzero in most of these blocks, so
+  the scan is still input-dependent through B and C; "selective in only 7
+  layers" overstated it.
+- Blocks 2 and 3 are effectively dead whole blocks: in_proj ≤1.1e-4,
+  out_proj ≤2.6e-5, conv1d ≤1e-7, B/C ~0, D ≤3e-3. They pass the residual
+  stream through almost unchanged. This (tiny real activations, scales at
+  the clamp) is the likely reason for their degenerate step 5 stats, not a
+  bug. Blocks 22–23: B/C ~1e-5, in_proj ~3e-3 (nearly dead).
+- A_log ≈ 0 (A = −1 for every state) in blocks 2, 3, 4, 7, 22, 23.
+- Pattern consistent with weight decay driving unused parameters to the
+  float32 floor during fine-tuning. Scope: this checkpoint
+  (aum-base_audioset-spc_v2); literature not yet searched, so not claimed
+  as new.
+
 ## 2026-12-27 — Phase 8 step 6 RESULTS: the FP length cliff is NOT a position-embedding artifact; it comes from processing a longer sequence; 1.28s windowed inference removes it
 
 `results/phase8_pos_*.jsonl.gz`; `scripts/phase8_analyze_posembed.py` ->
