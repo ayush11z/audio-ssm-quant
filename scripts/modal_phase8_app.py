@@ -452,3 +452,46 @@ def step8_smoke():
 @app.local_entrypoint()
 def step8():
     _step8("phase8_s8_", [], [], False)
+
+
+# Phase 9: training-time fix (DECISIONS.md step 9 pre-registration).
+FT = "phase9_finetune.py"
+
+
+@app.function(image=image, volumes={VOL: volume}, gpu=GPU, timeout=10 * 3600, memory=32768, cpu=8)
+def ft_job(args: list[str], fresh: bool = False) -> int:
+    import os
+    import shutil
+    import subprocess
+    import time
+    _stage()
+    if fresh and "--out-dir" in args:
+        shutil.rmtree(args[args.index("--out-dir") + 1], ignore_errors=True)
+    p = subprocess.Popen(["python3", "-u", f"{REPO}/scripts/{FT}", *args], cwd=REPO)
+    last = time.time()
+    while p.poll() is None:
+        time.sleep(10)
+        if time.time() - last > 300:
+            volume.commit()
+            last = time.time()
+    volume.commit()
+    return p.returncode
+
+
+@app.local_entrypoint()
+def ft_check():
+    print("rc", ft_job.remote(["--check"]))
+
+
+@app.local_entrypoint()
+def ft_smoke():
+    calls = [ft_job.spawn(["--arm", a, "--seed", "0", "--max-steps", "100", "--ckpt-every", "50",
+                           "--out-dir", f"{VOL}/ft/smoke_{a}"], fresh=True) for a in ("native", "mixed")]
+    print("return codes:", [c.get() for c in calls])
+
+
+@app.local_entrypoint()
+def ft_full():
+    calls = [ft_job.spawn(["--arm", a, "--seed", str(s), "--out-dir", f"{VOL}/ft/{a}_s{s}"])
+             for a in ("native", "mixed") for s in (0, 1)]
+    print("return codes:", [c.get() for c in calls])

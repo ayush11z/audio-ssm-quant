@@ -2,6 +2,41 @@
 
 Every design choice and deviation from the project brief, with the reason. Newest entries at the top.
 
+## 2026-12-27 — Phase 9 PRE-REGISTRATION: does mixed-length fine-tuning remove the cliff? (written before the full run)
+
+**Training** (`scripts/phase9_finetune.py`). Start: released AuM-B (AS) SPC
+checkpoint. Data: the SPC training list (84,843 clips; validation and testing
+lists excluded; the 700 eval clips are from the testing list). Recipe = AuM's
+SPC script (waveform mixup p 0.6, Beta(10,10); SpecAugment 48/48; BCE; Adam
+betas (0.95, 0.999), wd 5e-7; uniform-noise + roll augmentation) at lr 2.5e-5
+(10× lower), batch 64, 2 epochs (2,651 steps), bf16 autocast. Two arms, two
+seeds each (0, 1), identical except input length:
+- native: every clip zero-padded to 128 frames, word at start (AuM's own input).
+- mixed: per batch L ~ U{1.28, 2, 3, 4, 5} s, clip at a uniform random offset in
+  zero frames. **Held out: 10 s, and background-noise padding** (never seen).
+Wiring (passed before this entry): flexible-length model vs model built at 3 s
+/ 5 s, max |Δlogit| ≤ 4e-6; save/load round trip exact.
+
+**Evaluation** (700 fresh clips; `phase8_posembed_eval.py --ckpt`, variant
+resample = as-released behaviour; native, 2, 3, 5, 10 s; noise and fbank-pad ×
+start/middle/end). Per arm, the two seeds' per-clip accuracies are averaged;
+paired cluster bootstrap over clips (10,000).
+- H9-1 (held-out length): mixed − native-arm at 10 s, fbank-pad, CI lower bound > 20 pp.
+- H9-2 (held-out padding): mixed − native-arm at 3 s, noise, CI lower bound > 10 pp.
+- H9-3 (no native cost): mixed native accuracy ≥ native-arm native − 1.0 pp (point estimate).
+- H9-4 (fix, not shift): mixed at 5 s fbank-pad within 5 pp of its own native accuracy.
+- H9-5 (the cliff is gone at 10 s, unseen): mixed at 10 s, fbank-pad, within 10 pp of native.
+- Descriptive: whether the native arm alone changes the cliff (more fine-tuning at 1 s).
+
+**Tie-backs** (mixed seed 0 vs native-arm seed 0, run after the above):
+- H9-6 (localization): token deletion on the mixed model at 5 s: LONG accuracy within
+  3 pp of NATIVE, i.e. no block band left to find (reported with the drop curve).
+- H9-7 (sensitivity account of §6): static W8A8 excess over AST at 3 s (one
+  calibration seed) is smaller for the mixed model than for the native arm, by
+  ≥ 2 pp (point estimates). If the excess does not shrink when FP accuracy is
+  restored, §6's "longer inputs make AuM more sensitive" explanation is weakened
+  and the paper will say so.
+
 ## 2026-12-27 — Paper revision after steps 7–8, and corrections from review before it shipped
 
 The paper now covers three checkpoints, the causal localization and the
