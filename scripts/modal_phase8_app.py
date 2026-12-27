@@ -495,3 +495,30 @@ def ft_full():
     calls = [ft_job.spawn(["--arm", a, "--seed", str(s), "--out-dir", f"{VOL}/ft/{a}_s{s}"])
              for a in ("native", "mixed") for s in (0, 1)]
     print("return codes:", [c.get() for c in calls])
+
+
+ARMS9 = [f"{a}_s{s}" for a in ("native", "mixed") for s in (0, 1)]
+EVAL9 = (
+    [(f"ft_{k}", POS, ["--ckpt", f"{VOL}/ft/{k}/final.pth", "--arch", "base_v1", "--variants", "resample"])
+     for k in ARMS9]
+    + [(f"ft_drop_{k}_L5", PATCH, ["--length", "5", "--drop-only", "--ckpt", f"{VOL}/ft/{k}/final.pth"])
+       for k in ("mixed_s0", "native_s0")]
+    + [(f"ft_quant_{k}", QUANT, ["--model", "aum", "--ckpt", f"{VOL}/ft/{k}/final.pth", "--conditions", "fp",
+                                 PT, "--calib-seeds", "0", *C8]) for k in ("mixed_s0", "native_s0")]
+)
+
+
+@app.local_entrypoint()
+def ft_eval_smoke():
+    sm = lambda a: [x.replace("/ft/mixed_s0/", "/ft/smoke_mixed/").replace("/ft/native_s0/", "/ft/smoke_native/")
+                    for x in a]
+    calls = [step8_job.spawn(s, sm(a) + ["--limit", "4"] + (["--lengths", "3"] if s == POS else []),
+                             f"smoke_p9_{k}.jsonl", fresh=True)
+             for k, s, a in EVAL9 if "s0" in k]
+    print("return codes:", [c.get() for c in calls])
+
+
+@app.local_entrypoint()
+def ft_eval():
+    calls = [step8_job.spawn(s, a, f"phase9_{k}.jsonl") for k, s, a in EVAL9]
+    print("return codes:", [c.get() for c in calls])

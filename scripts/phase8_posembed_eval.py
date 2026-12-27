@@ -5,7 +5,7 @@ its position embeddings, or by the longer sequence itself?
 
 AuM tokens are frequency-major (index f*T + t, F=8 bands, T=time patches)
 and its checkpoint has an 8x8 grid of position embeddings (+ one for the
-middle class token). For T > 8, AuM bicubically stretches that grid in
+middle class token). For T > 8, AuM bilinearly (antialiased) stretches that grid in
 time (FlexiPosEmbed/resample_abs_pos_embed). Variants, all full precision,
 same inputs as steps 4-5 (700 fresh clips; native, 2/3/5/10s x noise/fbankpad
 x start/middle/end):
