@@ -20,7 +20,7 @@ interleaving, middle class-token readout) is open"; do not attribute it
 to the SSM scan specifically.
 
 **Checkpoint finding, corrected** (raw .pth, abs-max per block, CPU):
-- Δ is input-independent in 17/24 blocks (all but 12, 15–21): both the
+- Δ is input-independent in 17/24 blocks (all but 12, 15, 17–21; block 16's Δ rows are also 2.4e-38 [corrected 12-27]): both the
   x_proj Δ rows and dt_proj.weight are 2.4e-38, so Δ = softplus(dt_proj.bias).
   B/C rows (x_proj rows 48–79) stay nonzero in most of these blocks, so
   the scan is still input-dependent through B and C; "selective in only 7
@@ -170,7 +170,7 @@ Excluding them changes nothing: ratio .49/.46/.44/.44, error ratio
 2.03/2.08/2.10/2.10 at native/2/3/5s (seed 0).
 
 **Checkpoint finding (CPU check on the raw .pth, no quantization):** in
-17/24 blocks (all but 12, 15–21) the Δ rows of x_proj (first dt_rank=48
+17/24 blocks (all but 12, 15, 17–21; block 16's Δ rows are also 2.4e-38 [corrected 12-27]) the Δ rows of x_proj (first dt_rank=48
 rows) have abs-max 2.4e-38, i.e. decayed to the float32 denormal floor.
 So in those blocks Δ = softplus(dt_proj.bias): constant, input-
 independent. B/C rows are also ~0 in blocks 2, 3, 4, 7 (and 1e-5 in 22,
