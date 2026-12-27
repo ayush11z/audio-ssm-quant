@@ -317,7 +317,11 @@ def main():
                     help="eval clips (default: the 140 Phase 1 clips); step 4 uses results/phase8_confirm_manifest.json")
     ap.add_argument("--limit", type=int, default=None)
     ap.add_argument("--out", default=None)
+    ap.add_argument("--ckpt", default=None,
+                    help="step 8: absolute path of another Fo-Bi base AuM checkpoint (default: base AudioSet SPC)")
     args = ap.parse_args()
+    if args.ckpt:
+        AuM.CKPT = args.ckpt
     lengths = [int(L) if float(L).is_integer() else L for L in args.lengths]
 
     out = Path(args.out or PROJECT_ROOT / "results" / f"phase8_{args.model}_quant_length.jsonl")

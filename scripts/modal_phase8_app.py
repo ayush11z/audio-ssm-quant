@@ -392,3 +392,63 @@ def step7_smoke():
 def step7():
     calls = [step7_job.spawn(s, a, f"phase8_s7_{k}.jsonl") for k, s, a in STEP7_JOBS]
     print("return codes:", [c.get() for c in calls])
+
+
+# Step 8 (DECISIONS.md 2026-12-27 step 8 pre-registration).
+SCR = "/root/ckpts/base-scratch_spc_v2.pth"
+STEP8_PATCH = (
+    [(f"drop_base_L{L}", PATCH, ["--length", str(L), "--drop-only"]) for L in (3, 5)]
+    + [(f"drop_scratch_L{L}", PATCH, ["--length", str(L), "--drop-only", "--ckpt", SCR]) for L in (3, 5)]
+    + [(f"patch_scratch_L{L}_{i}", PATCH, ["--length", str(L), "--ckpt", SCR,
+                                           "--layers", *[str(l) for l in range(i, 24, 4)]])
+       for L in (3, 5) for i in range(4)]
+)
+C8 = ["--manifest", "results/phase8_confirm_manifest.json", "--lengths", "2", "3", "5"]
+STEP8_QUANT = (
+    [(f"scratch_{c}", ["--model", "aum", "--ckpt", SCR, "--conditions", c, *C8]) for c in ("fp", "w8a16")]
+    + [(f"scratch_pt_s{s}", ["--model", "aum", "--ckpt", SCR, "--conditions", PT, "--calib-seeds", str(s),
+                             "--clip-stats", *C8]) for s in (0, 1, 2)]
+    + [("scratch_only_out_proj", ["--model", "aum", "--ckpt", SCR, "--conditions", f"{PT}_only_out_proj",
+                                  "--calib-seeds", "0", *C8])]
+    + [("scratch_dynout", ["--model", "aum", "--ckpt", SCR, "--conditions", f"{PT}_dynout", "--calib-seeds", "0", *C8])]
+    + [(f"{m}_fp10", ["--model", m, "--conditions", "fp", "--manifest", "results/phase8_confirm_manifest.json",
+                      "--lengths", "10"]) for m in ("ast", "aum")]
+)
+
+
+@app.function(image=image, volumes={VOL: volume}, gpu=GPU, timeout=4 * 3600, memory=16384)
+def step8_job(script: str, args: list[str], out_name: str, fresh: bool = False) -> int:
+    import os
+    import shutil
+    import subprocess
+    _stage()
+    os.makedirs("/root/ckpts", exist_ok=True)
+    shutil.copy(f"{VOL}/ckpts/base-scratch_spc_v2.pth", SCR)
+    out = f"{VOL}/results_phase8/{out_name}"
+    if fresh and os.path.exists(out):
+        os.remove(out)
+    env = {**os.environ, "PHASE8_DETERMINISTIC": "1", "PYTHONHASHSEED": "0"}
+    if script == PATCH:
+        args = ["--model", "aum", *args]
+    try:
+        r = subprocess.run(["python3", "-u", f"{REPO}/scripts/{script}", "--out", out, *args], cwd=REPO, env=env)
+    finally:
+        volume.commit()
+    return r.returncode
+
+
+def _step8(prefix, extra_patch, extra_quant, fresh):
+    jobs = [(s, a + extra_patch, k) for k, s, a in STEP8_PATCH] + \
+           [(QUANT, a + extra_quant, k) for k, a in STEP8_QUANT]
+    calls = [step8_job.spawn(s, a, f"{prefix}{k}.jsonl", fresh=fresh) for s, a, k in jobs]
+    print("return codes:", [c.get() for c in calls])
+
+
+@app.local_entrypoint()
+def step8_smoke():
+    _step8("smoke_s8_", ["--limit", "6"], ["--limit", "4"], True)
+
+
+@app.local_entrypoint()
+def step8():
+    _step8("phase8_s8_", [], [], False)

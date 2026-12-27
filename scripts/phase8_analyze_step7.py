@@ -122,7 +122,7 @@ def patching(out):
                 nat = np.array([r["pred_native"] == r["true_word"] for r in rs], float)
                 lon = np.array([r["pred_long"] == r["true_word"] for r in rs], float)
                 rec = (ok.mean() - lon.mean()) / (nat.mean() - lon.mean())
-                idx = rng.integers(0, n, (2000, n))
+                idx = rng.integers(0, n, (B, n))
                 bs = (ok[idx].mean(1) - lon[idx].mean(1)) / (nat[idx].mean(1) - lon[idx].mean(1))
                 o["acc_patched"][kind].append(round(100 * ok.mean(), 2))
                 o["recovery"][kind].append(round(float(rec), 3))

@@ -18,6 +18,13 @@ NATIVE's values at):
   - cls:    the class token
   - both:   shared + class token
 and record the prediction. --layers picks which l to patch (parallel jobs).
+Token-drop control (step 8, DECISIONS.md 2026-12-27): in the LONG pass, after
+block l (l = -1: before block 0) delete every padding token, keeping the 64 word
+tokens and the class token in their native order, and run the remaining blocks
+on those 65 tokens. Before the final norm (per-token) the 65 are scattered back
+to their LONG positions so the class-token readout is unchanged. No NATIVE
+activations are used. drop@-1 must reproduce NATIVE; acc(drop@l) measures the
+damage done by blocks <= l alone.
 
     python scripts/phase8_patching_eval.py --length 3 --layers 0 4 8 --out ...
 """
@@ -49,6 +56,8 @@ class Patchable(AuM):
         self.T = None
         self.capture = None   # dict l -> stream (when capturing)
         self.patch = None     # (l, idx tensor, values (len(idx), C)) when patching
+        self.drop = None      # l in -1..22: drop padding tokens after block l (LONG pass only)
+        self.keep = None      # sorted LONG indices of word tokens + class token
         self.hooks = []
 
     def build_long(self, frames):
@@ -62,6 +71,15 @@ class Patchable(AuM):
         for m in (self.native, self.long):
             for l, blk in enumerate(m.layers):
                 self.hooks.append(blk.register_forward_hook(self._hook(l)))
+        self.hooks.append(self.long.layers[0].register_forward_pre_hook(self._pre_hook))
+        self.n_long = None
+
+    def _pre_hook(self, mod, args):
+        if self.drop == -1:
+            hs = args[0]
+            self.n_long = hs.shape[1]
+            return (hs[:, self.keep], *args[1:])
+        return None
 
     def _hook(self, l):
         def hook(mod, inp, out):
@@ -73,6 +91,16 @@ class Patchable(AuM):
                 # set stream = val at idx: keep residual, adjust hidden so their sum equals val
                 hs = hs.clone()
                 hs[0, idx] = val - res[0, idx]
+                return hs, res
+            if self.drop is not None and self.drop < 23:
+                if l == self.drop:
+                    self.n_long = hs.shape[1]
+                    hs, res = hs[:, self.keep], res[:, self.keep]
+                if l == 23:  # scatter back so the class token sits at its LONG index for readout
+                    full_h = hs.new_zeros(hs.shape[0], self.n_long, hs.shape[2])
+                    full_r = res.new_zeros(res.shape[0], self.n_long, res.shape[2])
+                    full_h[:, self.keep], full_r[:, self.keep] = hs, res
+                    hs, res = full_h, full_r
                 return hs, res
             return out
         return hook
@@ -101,6 +129,8 @@ def main():
     ap.add_argument("--length", type=float, required=True)
     ap.add_argument("--layers", type=int, nargs="+", default=list(range(24)))
     ap.add_argument("--limit", type=int, default=None)
+    ap.add_argument("--ckpt", default=None, help="absolute path of another Fo-Bi base checkpoint")
+    ap.add_argument("--drop-only", action="store_true", help="token-drop control only, l = -1..23")
     ap.add_argument("--out", required=True)
     args = ap.parse_args()
     L = int(args.length) if float(args.length).is_integer() else args.length
@@ -111,9 +141,13 @@ def main():
     clips = [m for m in json.load(open(man))["data"] if m["length_sec"] == "native"]
     clips = clips[:args.limit] if args.limit else clips
     device = "cuda" if torch.cuda.is_available() else "cpu"
+    if args.ckpt:
+        Patchable.CKPT = args.ckpt
     P = Patchable(device)
     P.build_long(frames_for_seconds(L))
     nat_idx, lon_idx, nat_cls, lon_cls = P.maps()
+    P.keep = torch.cat([lon_idx, torch.tensor([lon_cls])]).sort().values.to(device)
+    assert int((P.keep == lon_cls).nonzero()) == nat_cls  # class token lands at its native index
     out = Path(args.out)
     out = out if out.is_absolute() else PROJECT_ROOT / out
     t0 = time.time()
@@ -142,7 +176,16 @@ def main():
             row = {"source_clip": m["source_clip"], "true_word": m["word"], "length_sec": L,
                    "pred_native": pred_nat, "pred_long": pred_long,
                    "cos_shared": cos_shared, "cos_cls": cos_cls, "patched": {}}
-            for l in args.layers:
+            row["dropped"] = {}
+            for l in ([-1] + list(range(24))) if args.drop_only else []:
+                P.drop = l
+                pred = P.run(P.long, fb_long)
+                P.drop = None
+                row["dropped"][f"drop@{l}"] = pred
+                tally.setdefault(f"drop@{l}", [0, 0])
+                tally[f"drop@{l}"][0] += pred == m["word"]
+                tally[f"drop@{l}"][1] += 1
+            for l in ([] if args.drop_only else args.layers):
                 ns = nat_stream[l][0]
                 for kind in ("shared", "cls", "both"):
                     if kind == "shared":
