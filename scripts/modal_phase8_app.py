@@ -522,3 +522,19 @@ def ft_eval_smoke():
 def ft_eval():
     calls = [step8_job.spawn(s, a, f"phase9_{k}.jsonl") for k, s, a in EVAL9]
     print("return codes:", [c.get() for c in calls])
+
+
+@app.local_entrypoint()
+def ft10_smoke():
+    print("rc", ft_job.remote(["--arm", "mixednoise", "--seed", "0", "--max-steps", "100", "--ckpt-every", "50",
+                               "--out-dir", f"{VOL}/ft/smoke_mixednoise"], fresh=True))
+
+
+@app.local_entrypoint()
+def ft10_full():
+    calls = [ft_job.spawn(["--arm", "mixednoise", "--seed", str(s), "--out-dir", f"{VOL}/ft/mixednoise_s{s}"],
+                          fresh=True) for s in (0, 1)]
+    print("return codes:", [c.get() for c in calls])
+    ev = [step8_job.spawn(POS, ["--ckpt", f"{VOL}/ft/mixednoise_s{s}/final.pth", "--arch", "base_v1",
+                                "--variants", "resample"], f"phase10_ft_mixednoise_s{s}.jsonl") for s in (0, 1)]
+    print("eval return codes:", [c.get() for c in ev])

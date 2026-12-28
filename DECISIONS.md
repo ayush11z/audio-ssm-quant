@@ -2,6 +2,31 @@
 
 Every design choice and deviation from the project brief, with the reason. Newest entries at the top.
 
+## 2026-12-28 — Phase 10 PRE-REGISTRATION: does adding noise padding to mixed-length training fix the noise condition on unseen noise? (written before the run)
+
+Motivation: phase 9's mixed arm fixes zero padding completely, but transfer to
+noise padding is partial (10 s: 14.6%).
+
+**Arm mixednoise** (`phase9_finetune.py --arm mixednoise`), seeds 0 and 1: phase 9's
+mixed arm, except each batch is zero-padded (p 0.5) or spliced into background
+noise (p 0.5), using the eval's splice recipe at a uniformly random offset, and only from 4
+of the 6 tracks (doing_the_dishes, dude_miaowing, exercise_bike, pink_noise).
+**Held out: running_tap and white_noise, and 10 s.** Same recipe, lr, steps.
+Implementation differs from phase 9 only in where padding is built (in the
+worker, via a batch-plan sampler); the native and mixed arms are not rerun.
+
+**Evaluation:** as phase 9 (700 clips, resample, both paddings, native–10 s).
+Noise items are split by the track the eval used (recomputed from the eval's
+own item seed: `default_rng(item_seed(clip, L, position)).integers(6)` over the
+sorted track list). Primary cells use **held-out tracks only**.
+- H10-1: mixednoise − mixed at 10 s, noise, held-out tracks: CI lower bound > 20 pp.
+- H10-2: mixednoise at 10 s, noise, held-out tracks within 10 pp of its native accuracy.
+- H10-3: mixednoise native ≥ native-arm native − 1.0 pp.
+- H10-4: mixednoise at 10 s fbank-pad within 3 pp of the mixed arm (no cost to
+  the zero-padding fix).
+- Descriptive: held-out vs seen tracks for all arms (does training on 4 tracks
+  generalize to the other 2?).
+
 ## 2026-12-28 — Phase 9 RESULTS: mixed-length fine-tuning removes the cliff, including at the held-out 10 s, for zero padding; transfer to noise padding is partial
 
 Data `results/phase9_*.jsonl.gz`, summary `results/phase9_summary.json`
