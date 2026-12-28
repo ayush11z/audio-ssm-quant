@@ -2,6 +2,16 @@
 
 Every design choice and deviation from the project brief, with the reason. Newest entries at the top.
 
+## 2026-12-28 — Phase 9 run 1 crashed (mixed arm only); all four runs restarted on fixed code
+
+The mixed arm built one DataLoader per length (5 × 8 workers); both mixed runs
+died at step ~100–150 with "LLVM ERROR: pthread_join failed" / DataLoader worker
+aborted, before any checkpoint. The native runs (one loader) finished, but were
+discarded and rerun so both arms use the identical code path: one loader of
+un-padded clips; padding, SpecAugment, normalization and noise/roll per batch in
+the main process. Recipe and hypotheses unchanged. No results from run 1 were
+looked at beyond the training loss.
+
 ## 2026-12-27 — Phase 9 PRE-REGISTRATION: does mixed-length fine-tuning remove the cliff? (written before the full run)
 
 **Training** (`scripts/phase9_finetune.py`). Start: released AuM-B (AS) SPC

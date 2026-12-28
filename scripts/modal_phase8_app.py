@@ -492,7 +492,7 @@ def ft_smoke():
 
 @app.local_entrypoint()
 def ft_full():
-    calls = [ft_job.spawn(["--arm", a, "--seed", str(s), "--out-dir", f"{VOL}/ft/{a}_s{s}"])
+    calls = [ft_job.spawn(["--arm", a, "--seed", str(s), "--out-dir", f"{VOL}/ft/{a}_s{s}"], fresh=True)
              for a in ("native", "mixed") for s in (0, 1)]
     print("return codes:", [c.get() for c in calls])
 

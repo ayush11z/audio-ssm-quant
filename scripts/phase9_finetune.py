@@ -106,6 +106,8 @@ class Data(torch.utils.data.Dataset):
 
 
 def collate_for(n_frames, random_offset):
+    """Pad/augment a list of (fbank, label) to n_frames. Runs in the main process: one
+    DataLoader feeds every length (a loader per length exhausted the container's threads)."""
     import torchaudio
     fm, tm = torchaudio.transforms.FrequencyMasking(48), torchaudio.transforms.TimeMasking(48)
 
@@ -233,22 +235,28 @@ def main():
         torch.set_rng_state(st["torch_rng"])
         print(f"resumed at step {step}", flush=True)
     ds = Data(files, w2i)
-    loaders = {}
+    collates = {sec: collate_for(frames(sec), random_offset=(args.arm == "mixed")) for sec in MIXED_SECONDS}
+    it = {"epoch": 0, "iter": None}
+
+    def raw_batches():
+        g = torch.Generator()
+        g.manual_seed(args.seed * 1000 + it["epoch"] + step)
+        it["epoch"] += 1
+        return iter(torch.utils.data.DataLoader(
+            ds, batch_size=args.batch, shuffle=True, drop_last=True, num_workers=args.workers,
+            collate_fn=list, generator=g,
+            worker_init_fn=lambda w: (random.seed(args.seed * 97 + w + step),
+                                      np.random.seed(args.seed * 97 + w + step))))
 
     def loader(sec):
-        if sec not in loaders:
-            g = torch.Generator()
-            g.manual_seed(args.seed * 1000 + int(sec * 100) + step)
-            loaders[sec] = iter(torch.utils.data.DataLoader(
-                ds, batch_size=args.batch, shuffle=True, drop_last=True, num_workers=args.workers,
-                collate_fn=collate_for(frames(sec), random_offset=(args.arm == "mixed")), generator=g,
-                persistent_workers=True, worker_init_fn=lambda w: (random.seed(args.seed * 97 + w + step),
-                                                                   np.random.seed(args.seed * 97 + w + step))))
+        if it["iter"] is None:
+            it["iter"] = raw_batches()
         try:
-            return next(loaders[sec])
+            b = next(it["iter"])
         except StopIteration:
-            loaders.pop(sec)
-            return loader(sec)
+            it["iter"] = raw_batches()
+            b = next(it["iter"])
+        return collates[sec](b)
 
     loss_fn = torch.nn.BCEWithLogitsLoss()
     log = open(out / "train_log.jsonl", "a")
