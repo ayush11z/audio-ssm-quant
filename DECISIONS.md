@@ -2,6 +2,47 @@
 
 Every design choice and deviation from the project brief, with the reason. Newest entries at the top.
 
+## 2026-12-28 — Phase 9 RESULTS: mixed-length fine-tuning removes the cliff, including at the held-out 10 s, for zero padding; transfer to noise padding is partial
+
+Data `results/phase9_*.jsonl.gz`, summary `results/phase9_summary.json`
+(`scripts/phase9_analyze.py`). 700 fresh clips, as-released (resampled)
+embeddings; per arm, 2 training seeds averaged per clip.
+
+Accuracy (%), native / 2 / 3 / 5 / 10 s:
+
+| model | fbank-pad | noise |
+|---|---|---|
+| released | 94.4 / 90.3 / 77.3 / 33.5 / 9.1 | 94.4 / 82.0 / 48.1 / 18.0 / 9.2 |
+| native arm (control) | 94.2 / 89.3 / 77.6 / 35.8 / 9.3 | 94.2 / 81.6 / 50.1 / 19.1 / 9.6 |
+| mixed arm | 93.6 / 93.7 / 93.1 / 93.5 / **91.7** | 93.6 / 87.3 / 73.7 / 35.4 / 14.6 |
+
+Seeds agree (mixed fbank-pad 10 s: 91.3 / 92.1; native arm 9.4 / 9.1).
+- H9-1 **pass**: mixed − control at 10 s fbank-pad +82.5 [80.2, 84.6] (10 s never trained on).
+- H9-2 **pass**: mixed − control at 3 s noise +23.6 [21.7, 25.6] (noise never trained on).
+- H9-3 **pass**: native cost −0.6 [−1.5, +0.3] (bound −1.0 on the point estimate).
+- H9-4 **pass**: mixed native − 5 s fbank-pad +0.2 [−0.7, 1.1].
+- H9-5 **pass**: mixed native − 10 s fbank-pad +1.9 [0.7, 3.2].
+- Descriptive: the control arm leaves the cliff unchanged (within ±1.7 pp of
+  released at every length): more fine-tuning at 1 s does nothing; length does.
+- Not pre-registered, but central: **transfer to noise padding is partial and
+  fades with length** (+5.3 / +25.6 / +17.4 / +5.4 pp over released at 2/3/5/10 s;
+  10 s noise 14.6%). The trained-on padding type is fixed completely, an unseen
+  one only partly. The fix teaches the model to ignore *this kind* of extra
+  content, not long inputs in general.
+
+**Tie-backs (seed 0).**
+- H9-6 **pass**: token deletion on the mixed model at 5 s: LONG 93.6 vs NATIVE
+  93.1; deleting after any block gives 93.0–93.9. No band left. Control arm:
+  the band persists unchanged (drop@16 93.1, @17 81.9, @18 63.4, @19 52.0,
+  @20 45.1, LONG 44.6).
+- H9-7 **fail**: static W8A8 excess at 3 s, pooled: mixed +2.5 [1.6, 3.4] vs
+  control +3.5 [2.4, 4.6]; shrinks by 1.0 pp < 2. Exploratory split by padding
+  (not pre-registered): on fbank-pad, where the mixed model's FP accuracy is
+  restored, its excess is +1.3–1.4 pp at 2/3/5 s vs the control's +4.0 / +4.3 at
+  3 / 5 s; on noise, where FP is still degraded, the excess stays +2.1–3.5. So
+  restoring FP accuracy removes most, not all, of the quantization interaction;
+  §6's sensitivity account is supported in direction, not completely.
+
 ## 2026-12-28 — Phase 9 run 1 crashed (mixed arm only); all four runs restarted on fixed code
 
 The mixed arm built one DataLoader per length (5 × 8 workers); both mixed runs
