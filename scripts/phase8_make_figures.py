@@ -141,9 +141,41 @@ def fig_localize():
     fig.savefig(OUT / "fig_localize.png", dpi=200)
 
 
+def fig_fix():
+    acc = json.load(open(R / "phase10_summary.json"))["accuracy"]
+    L = ["native", "2", "3", "5", "10"]
+    x = [1, 2, 3, 5, 10]
+    fig, axes = plt.subplots(1, 2, figsize=(3.35, 2.25), sharey=True)
+    arms = [("released", "as released", C1, "o", "-"),
+            ("native_arm", "fine-tuned, native length", C4, "D", "--"),
+            ("mixed", "fine-tuned, mixed length", C3, "s", "-"),
+            ("mixednoise", "fine-tuned, mixed length + noise", C2, "^", "-")]
+    for ax, (cell, title) in zip(axes, [("fbankpad", "zero padding"), ("noise_held", "noise, held-out tracks")]):
+        style(ax)
+        for k, name, c, m, ls in arms:
+            ax.plot(x, [acc[k][cell][l] / 100 for l in L], color=c, marker=m, markersize=3.5, linewidth=1.4,
+                    linestyle=ls, label=name, markeredgecolor="white", markeredgewidth=0.5)
+        ax.axvspan(5.5, 11, color=GRID, linewidth=0)
+        ax.set_xscale("log")
+        ax.set_xticks(x)
+        ax.set_xticklabels(["~1", "2", "3", "5", "10"])
+        ax.minorticks_off()
+        ax.set_xlabel("input length (s)")
+        ax.set_title(title, fontsize=7, color=TEXT)
+        ax.set_ylim(0, 1.02)
+    axes[0].set_ylabel("top-1 accuracy")
+    h, lab = axes[0].get_legend_handles_labels()
+    fig.legend(h, lab, frameon=False, fontsize=5.6, loc="lower center", ncol=2, bbox_to_anchor=(0.5, 0.0),
+               handlelength=1.8, columnspacing=1.0)
+    fig.tight_layout(pad=0.5, w_pad=0.6, rect=(0.02, 0.13, 1, 1))
+    fig.savefig(OUT / "fig_fix.pdf")
+    fig.savefig(OUT / "fig_fix.png", dpi=200)
+
+
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
     fig_length()
     fig_quant()
     fig_localize()
+    fig_fix()
     print("wrote", OUT)
