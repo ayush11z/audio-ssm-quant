@@ -2,6 +2,24 @@
 
 Every design choice and deviation from the project brief, with the reason. Newest entries at the top.
 
+## 2026-12-29 — Paper §6 corrections from review, and two checks
+
+- Held-out-track recomputation verified: with six constant-valued sentinel
+  tracks, `noise_waveform` with the eval's seed splices the recomputed track on
+  300/300 randomly sampled noise items.
+- Class-token cosine to its native-run value, controlled pair 5 s, seed 0:
+  native arm 0.911 / 0.729 / 0.525 / 0.607 / 0.607 at blocks 17 / 18 / 19 / 20 / 21;
+  mixed arm 0.937 / 0.910 / 0.926 / 0.949 / 0.948. The fix keeps the class token on
+  its native trajectory in the band (descriptive, one seed).
+- Corrections: "native-length fine-tuning changes nothing" → leaves the cliff in place
+  (pooled ≤ 1.7 pp; fbank-pad 5 s +2.3; controlled pair 5 s 44.6 vs 31.9);
+  "every test pre-registered" → phase 10 was designed after phase 9's results;
+  zero-pad arm noise 10 s = 14.6% (all tracks are unseen for it), not the
+  held-out-track 19.9%; the band result is attributed to the zero-padded mixed arm
+  (not mixed+noise), and its flat deletion curve is noted as nearly implied;
+  held-out recordings are named (pink noise trained, white noise held out);
+  exploratory quant excess on fbank-pad is +1.2–1.4, not 1.3–1.4.
+
 ## 2026-12-29 — Phase 10 RESULTS: mixed-length + noise training fixes both paddings, including on held-out noise tracks at the held-out 10 s
 
 Data `results/phase10_ft_mixednoise_s{0,1}.jsonl.gz`, summary
@@ -91,7 +109,7 @@ Seeds agree (mixed fbank-pad 10 s: 91.3 / 92.1; native arm 9.4 / 9.1).
 - H9-7 **fail**: static W8A8 excess at 3 s, pooled: mixed +2.5 [1.6, 3.4] vs
   control +3.5 [2.4, 4.6]; shrinks by 1.0 pp < 2. Exploratory split by padding
   (not pre-registered): on fbank-pad, where the mixed model's FP accuracy is
-  restored, its excess is +1.3–1.4 pp at 2/3/5 s vs the control's +4.0 / +4.3 at
+  restored, its excess is +1.2–1.4 pp at 2/3/5 s vs the control's +4.0 / +4.3 at
   3 / 5 s; on noise, where FP is still degraded, the excess stays +2.1–3.5. So
   restoring FP accuracy removes most, not all, of the quantization interaction;
   §6's sensitivity account is supported in direction, not completely.
