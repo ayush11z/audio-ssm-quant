@@ -2,6 +2,163 @@
 
 Every design choice and deviation from the project brief, with the reason. Newest entries at the top.
 
+## 2026-12-29 — Paper §6 corrections from review, and two checks
+
+- Held-out-track recomputation verified: with six constant-valued sentinel
+  tracks, `noise_waveform` with the eval's seed splices the recomputed track on
+  300/300 randomly sampled noise items.
+- Class-token cosine to its native-run value, controlled pair 5 s, seed 0:
+  native arm 0.911 / 0.729 / 0.525 / 0.607 / 0.607 at blocks 17 / 18 / 19 / 20 / 21;
+  mixed arm 0.937 / 0.910 / 0.926 / 0.949 / 0.948. The fix keeps the class token on
+  its native trajectory in the band (descriptive, one seed).
+- Corrections: "native-length fine-tuning changes nothing" → leaves the cliff in place
+  (pooled ≤ 1.7 pp; fbank-pad 5 s +2.3; controlled pair 5 s 44.6 vs 31.9);
+  "every test pre-registered" → phase 10 was designed after phase 9's results;
+  zero-pad arm noise 10 s = 14.6% (all tracks are unseen for it), not the
+  held-out-track 19.9%; the band result is attributed to the zero-padded mixed arm
+  (not mixed+noise), and its flat deletion curve is noted as nearly implied;
+  held-out recordings are named (pink noise trained, white noise held out);
+  exploratory quant excess on fbank-pad is +1.2–1.4, not 1.3–1.4.
+
+## 2026-12-29 — Phase 10 RESULTS: mixed-length + noise training fixes both paddings, including on held-out noise tracks at the held-out 10 s
+
+Data `results/phase10_ft_mixednoise_s{0,1}.jsonl.gz`, summary
+`results/phase10_summary.json` (`scripts/phase10_analyze.py`). Note: the first
+launch's eval step never ran (Modal app stopped after training); eval was
+launched separately on the saved checkpoints, unchanged.
+
+Accuracy (%), native / 2 / 3 / 5 / 10 s, 2 seeds averaged:
+
+| arm | fbank-pad | noise, held-out tracks | noise, seen tracks |
+|---|---|---|---|
+| released | 94.4 / 90.3 / 77.3 / 33.5 / 9.1 | 94.4 / 81.7 / 46.2 / 16.2 / 8.8 | — |
+| native arm | 94.2 / 89.3 / 77.6 / 35.8 / 9.3 | 94.2 / 81.5 / 48.7 / 15.3 / 10.1 | — |
+| mixed (zero pad only) | 93.6 / 93.7 / 93.1 / 93.5 / 91.7 | 93.6 / 87.4 / 74.6 / 36.2 / 19.9 | — |
+| mixed + noise | 94.0 / 93.4 / 93.2 / 92.8 / 91.2 | 94.0 / 92.6 / 92.1 / 92.0 / **89.5** | 94.0 / 92.3 / 92.3 / 91.6 / 89.9 |
+
+Pooled over all six placements: 94.0 / 92.7 / 92.6 / 92.3 / 90.5. Seeds agree
+(pooled 10 s 90.2 / 90.8; held-out noise 10 s 89.5 / 89.4).
+- H10-1 **pass**: mixednoise − mixed at 10 s, held-out noise +69.5 [66.1, 73.0] (507 clips with
+  a held-out-track item at 10 s).
+- H10-2 **pass**: native − 10 s held-out noise 4.5 [2.6, 6.5].
+- H10-3 **pass**: native cost vs control −0.2 [−1.2, +0.7].
+- H10-4 **pass**: 10 s fbank-pad vs mixed −0.5 [−1.3, +0.2].
+- Descriptive: held-out vs seen tracks within ±1 pp at every length (CIs span 0).
+  Training on 4 noise types generalizes to the 2 others.
+- Context, not a fair comparison: AST (no length training) is at 72.9% pooled at
+  10 s; the fine-tuned AuM is at 90.5%. AST was not given the same fine-tuning.
+
+## 2026-12-28 — Phase 10 PRE-REGISTRATION: does adding noise padding to mixed-length training fix the noise condition on unseen noise? (written before the run)
+
+Motivation: phase 9's mixed arm fixes zero padding completely, but transfer to
+noise padding is partial (10 s: 14.6%).
+
+**Arm mixednoise** (`phase9_finetune.py --arm mixednoise`), seeds 0 and 1: phase 9's
+mixed arm, except each batch is zero-padded (p 0.5) or spliced into background
+noise (p 0.5), using the eval's splice recipe at a uniformly random offset, and only from 4
+of the 6 tracks (doing_the_dishes, dude_miaowing, exercise_bike, pink_noise).
+**Held out: running_tap and white_noise, and 10 s.** Same recipe, lr, steps.
+Implementation differs from phase 9 only in where padding is built (in the
+worker, via a batch-plan sampler); the native and mixed arms are not rerun.
+
+**Evaluation:** as phase 9 (700 clips, resample, both paddings, native–10 s).
+Noise items are split by the track the eval used (recomputed from the eval's
+own item seed: `default_rng(item_seed(clip, L, position)).integers(6)` over the
+sorted track list). Primary cells use **held-out tracks only**.
+- H10-1: mixednoise − mixed at 10 s, noise, held-out tracks: CI lower bound > 20 pp.
+- H10-2: mixednoise at 10 s, noise, held-out tracks within 10 pp of its native accuracy.
+- H10-3: mixednoise native ≥ native-arm native − 1.0 pp.
+- H10-4: mixednoise at 10 s fbank-pad within 3 pp of the mixed arm (no cost to
+  the zero-padding fix).
+- Descriptive: held-out vs seen tracks for all arms (does training on 4 tracks
+  generalize to the other 2?).
+
+## 2026-12-28 — Phase 9 RESULTS: mixed-length fine-tuning removes the cliff, including at the held-out 10 s, for zero padding; transfer to noise padding is partial
+
+Data `results/phase9_*.jsonl.gz`, summary `results/phase9_summary.json`
+(`scripts/phase9_analyze.py`). 700 fresh clips, as-released (resampled)
+embeddings; per arm, 2 training seeds averaged per clip.
+
+Accuracy (%), native / 2 / 3 / 5 / 10 s:
+
+| model | fbank-pad | noise |
+|---|---|---|
+| released | 94.4 / 90.3 / 77.3 / 33.5 / 9.1 | 94.4 / 82.0 / 48.1 / 18.0 / 9.2 |
+| native arm (control) | 94.2 / 89.3 / 77.6 / 35.8 / 9.3 | 94.2 / 81.6 / 50.1 / 19.1 / 9.6 |
+| mixed arm | 93.6 / 93.7 / 93.1 / 93.5 / **91.7** | 93.6 / 87.3 / 73.7 / 35.4 / 14.6 |
+
+Seeds agree (mixed fbank-pad 10 s: 91.3 / 92.1; native arm 9.4 / 9.1).
+- H9-1 **pass**: mixed − control at 10 s fbank-pad +82.5 [80.2, 84.6] (10 s never trained on).
+- H9-2 **pass**: mixed − control at 3 s noise +23.6 [21.7, 25.6] (noise never trained on).
+- H9-3 **pass**: native cost −0.6 [−1.5, +0.3] (bound −1.0 on the point estimate).
+- H9-4 **pass**: mixed native − 5 s fbank-pad +0.2 [−0.7, 1.1].
+- H9-5 **pass**: mixed native − 10 s fbank-pad +1.9 [0.7, 3.2].
+- Descriptive: the control arm leaves the cliff unchanged (within ±1.7 pp of
+  released at every length): more fine-tuning at 1 s does nothing; length does.
+- Not pre-registered, but central: **transfer to noise padding is partial and
+  fades with length** (+5.3 / +25.6 / +17.4 / +5.4 pp over released at 2/3/5/10 s;
+  10 s noise 14.6%). The trained-on padding type is fixed completely, an unseen
+  one only partly. The fix teaches the model to ignore *this kind* of extra
+  content, not long inputs in general.
+
+**Tie-backs (seed 0).**
+- H9-6 **pass**: token deletion on the mixed model at 5 s: LONG 93.6 vs NATIVE
+  93.1; deleting after any block gives 93.0–93.9. No band left. Control arm:
+  the band persists unchanged (drop@16 93.1, @17 81.9, @18 63.4, @19 52.0,
+  @20 45.1, LONG 44.6).
+- H9-7 **fail**: static W8A8 excess at 3 s, pooled: mixed +2.5 [1.6, 3.4] vs
+  control +3.5 [2.4, 4.6]; shrinks by 1.0 pp < 2. Exploratory split by padding
+  (not pre-registered): on fbank-pad, where the mixed model's FP accuracy is
+  restored, its excess is +1.2–1.4 pp at 2/3/5 s vs the control's +4.0 / +4.3 at
+  3 / 5 s; on noise, where FP is still degraded, the excess stays +2.1–3.5. So
+  restoring FP accuracy removes most, not all, of the quantization interaction;
+  §6's sensitivity account is supported in direction, not completely.
+
+## 2026-12-28 — Phase 9 run 1 crashed (mixed arm only); all four runs restarted on fixed code
+
+The mixed arm built one DataLoader per length (5 × 8 workers); both mixed runs
+died at step ~100–150 with "LLVM ERROR: pthread_join failed" / DataLoader worker
+aborted, before any checkpoint. The native runs (one loader) finished, but were
+discarded and rerun so both arms use the identical code path: one loader of
+un-padded clips; padding, SpecAugment, normalization and noise/roll per batch in
+the main process. Recipe and hypotheses unchanged. No results from run 1 were
+looked at beyond the training loss.
+
+## 2026-12-27 — Phase 9 PRE-REGISTRATION: does mixed-length fine-tuning remove the cliff? (written before the full run)
+
+**Training** (`scripts/phase9_finetune.py`). Start: released AuM-B (AS) SPC
+checkpoint. Data: the SPC training list (84,843 clips; validation and testing
+lists excluded; the 700 eval clips are from the testing list). Recipe = AuM's
+SPC script (waveform mixup p 0.6, Beta(10,10); SpecAugment 48/48; BCE; Adam
+betas (0.95, 0.999), wd 5e-7; uniform-noise + roll augmentation) at lr 2.5e-5
+(10× lower), batch 64, 2 epochs (2,651 steps), bf16 autocast. Two arms, two
+seeds each (0, 1), identical except input length:
+- native: every clip zero-padded to 128 frames, word at start (AuM's own input).
+- mixed: per batch L ~ U{1.28, 2, 3, 4, 5} s, clip at a uniform random offset in
+  zero frames. **Held out: 10 s, and background-noise padding** (never seen).
+Wiring (passed before this entry): flexible-length model vs model built at 3 s
+/ 5 s, max |Δlogit| ≤ 4e-6; save/load round trip exact.
+
+**Evaluation** (700 fresh clips; `phase8_posembed_eval.py --ckpt`, variant
+resample = as-released behaviour; native, 2, 3, 5, 10 s; noise and fbank-pad ×
+start/middle/end). Per arm, the two seeds' per-clip accuracies are averaged;
+paired cluster bootstrap over clips (10,000).
+- H9-1 (held-out length): mixed − native-arm at 10 s, fbank-pad, CI lower bound > 20 pp.
+- H9-2 (held-out padding): mixed − native-arm at 3 s, noise, CI lower bound > 10 pp.
+- H9-3 (no native cost): mixed native accuracy ≥ native-arm native − 1.0 pp (point estimate).
+- H9-4 (fix, not shift): mixed at 5 s fbank-pad within 5 pp of its own native accuracy.
+- H9-5 (the cliff is gone at 10 s, unseen): mixed at 10 s, fbank-pad, within 10 pp of native.
+- Descriptive: whether the native arm alone changes the cliff (more fine-tuning at 1 s).
+
+**Tie-backs** (mixed seed 0 vs native-arm seed 0, run after the above):
+- H9-6 (localization): token deletion on the mixed model at 5 s: LONG accuracy within
+  3 pp of NATIVE, i.e. no block band left to find (reported with the drop curve).
+- H9-7 (sensitivity account of §6): static W8A8 excess over AST at 3 s (one
+  calibration seed) is smaller for the mixed model than for the native arm, by
+  ≥ 2 pp (point estimates). If the excess does not shrink when FP accuracy is
+  restored, §6's "longer inputs make AuM more sensitive" explanation is weakened
+  and the paper will say so.
+
 ## 2026-12-27 — Paper revision after steps 7–8, and corrections from review before it shipped
 
 The paper now covers three checkpoints, the causal localization and the

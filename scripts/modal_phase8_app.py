@@ -452,3 +452,96 @@ def step8_smoke():
 @app.local_entrypoint()
 def step8():
     _step8("phase8_s8_", [], [], False)
+
+
+# Phase 9: training-time fix (DECISIONS.md step 9 pre-registration).
+FT = "phase9_finetune.py"
+
+
+@app.function(image=image, volumes={VOL: volume}, gpu=GPU, timeout=10 * 3600, memory=32768, cpu=8)
+def ft_job(args: list[str], fresh: bool = False) -> int:
+    import os
+    import shutil
+    import subprocess
+    import time
+    _stage()
+    if fresh and "--out-dir" in args:
+        shutil.rmtree(args[args.index("--out-dir") + 1], ignore_errors=True)
+    p = subprocess.Popen(["python3", "-u", f"{REPO}/scripts/{FT}", *args], cwd=REPO)
+    last = time.time()
+    while p.poll() is None:
+        time.sleep(10)
+        if time.time() - last > 300:
+            volume.commit()
+            last = time.time()
+    volume.commit()
+    return p.returncode
+
+
+@app.local_entrypoint()
+def ft_check():
+    print("rc", ft_job.remote(["--check"]))
+
+
+@app.local_entrypoint()
+def ft_smoke():
+    calls = [ft_job.spawn(["--arm", a, "--seed", "0", "--max-steps", "100", "--ckpt-every", "50",
+                           "--out-dir", f"{VOL}/ft/smoke_{a}"], fresh=True) for a in ("native", "mixed")]
+    print("return codes:", [c.get() for c in calls])
+
+
+@app.local_entrypoint()
+def ft_full():
+    calls = [ft_job.spawn(["--arm", a, "--seed", str(s), "--out-dir", f"{VOL}/ft/{a}_s{s}"], fresh=True)
+             for a in ("native", "mixed") for s in (0, 1)]
+    print("return codes:", [c.get() for c in calls])
+
+
+ARMS9 = [f"{a}_s{s}" for a in ("native", "mixed") for s in (0, 1)]
+EVAL9 = (
+    [(f"ft_{k}", POS, ["--ckpt", f"{VOL}/ft/{k}/final.pth", "--arch", "base_v1", "--variants", "resample"])
+     for k in ARMS9]
+    + [(f"ft_drop_{k}_L5", PATCH, ["--length", "5", "--drop-only", "--ckpt", f"{VOL}/ft/{k}/final.pth"])
+       for k in ("mixed_s0", "native_s0")]
+    + [(f"ft_quant_{k}", QUANT, ["--model", "aum", "--ckpt", f"{VOL}/ft/{k}/final.pth", "--conditions", "fp",
+                                 PT, "--calib-seeds", "0", *C8]) for k in ("mixed_s0", "native_s0")]
+)
+
+
+@app.local_entrypoint()
+def ft_eval_smoke():
+    sm = lambda a: [x.replace("/ft/mixed_s0/", "/ft/smoke_mixed/").replace("/ft/native_s0/", "/ft/smoke_native/")
+                    for x in a]
+    calls = [step8_job.spawn(s, sm(a) + ["--limit", "4"] + (["--lengths", "3"] if s == POS else []),
+                             f"smoke_p9_{k}.jsonl", fresh=True)
+             for k, s, a in EVAL9 if "s0" in k]
+    print("return codes:", [c.get() for c in calls])
+
+
+@app.local_entrypoint()
+def ft_eval():
+    calls = [step8_job.spawn(s, a, f"phase9_{k}.jsonl") for k, s, a in EVAL9]
+    print("return codes:", [c.get() for c in calls])
+
+
+@app.local_entrypoint()
+def ft10_smoke():
+    print("rc", ft_job.remote(["--arm", "mixednoise", "--seed", "0", "--max-steps", "100", "--ckpt-every", "50",
+                               "--out-dir", f"{VOL}/ft/smoke_mixednoise"], fresh=True))
+
+
+@app.local_entrypoint()
+def ft10_full():
+    calls = [ft_job.spawn(["--arm", "mixednoise", "--seed", str(s), "--out-dir", f"{VOL}/ft/mixednoise_s{s}"],
+                          fresh=True) for s in (0, 1)]
+    print("return codes:", [c.get() for c in calls])
+    ev = [step8_job.spawn(POS, ["--ckpt", f"{VOL}/ft/mixednoise_s{s}/final.pth", "--arch", "base_v1",
+                                "--variants", "resample"], f"phase10_ft_mixednoise_s{s}.jsonl") for s in (0, 1)]
+    print("eval return codes:", [c.get() for c in ev])
+
+
+@app.local_entrypoint()
+def ft10_eval():
+    ev = [step8_job.spawn(POS, ["--ckpt", f"{VOL}/ft/mixednoise_s{s}/final.pth", "--arch", "base_v1",
+                                "--variants", "resample"], f"phase10_ft_mixednoise_s{s}.jsonl") for s in (0, 1)]
+    print("eval return codes:", [c.get() for c in ev])
