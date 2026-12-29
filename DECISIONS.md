@@ -2,6 +2,34 @@
 
 Every design choice and deviation from the project brief, with the reason. Newest entries at the top.
 
+## 2026-12-29 — Phase 10 RESULTS: mixed-length + noise training fixes both paddings, including on held-out noise tracks at the held-out 10 s
+
+Data `results/phase10_ft_mixednoise_s{0,1}.jsonl.gz`, summary
+`results/phase10_summary.json` (`scripts/phase10_analyze.py`). Note: the first
+launch's eval step never ran (Modal app stopped after training); eval was
+launched separately on the saved checkpoints, unchanged.
+
+Accuracy (%), native / 2 / 3 / 5 / 10 s, 2 seeds averaged:
+
+| arm | fbank-pad | noise, held-out tracks | noise, seen tracks |
+|---|---|---|---|
+| released | 94.4 / 90.3 / 77.3 / 33.5 / 9.1 | 94.4 / 81.7 / 46.2 / 16.2 / 8.8 | — |
+| native arm | 94.2 / 89.3 / 77.6 / 35.8 / 9.3 | 94.2 / 81.5 / 48.7 / 15.3 / 10.1 | — |
+| mixed (zero pad only) | 93.6 / 93.7 / 93.1 / 93.5 / 91.7 | 93.6 / 87.4 / 74.6 / 36.2 / 19.9 | — |
+| mixed + noise | 94.0 / 93.4 / 93.2 / 92.8 / 91.2 | 94.0 / 92.6 / 92.1 / 92.0 / **89.5** | 94.0 / 92.3 / 92.3 / 91.6 / 89.9 |
+
+Pooled over all six placements: 94.0 / 92.7 / 92.6 / 92.3 / 90.5. Seeds agree
+(pooled 10 s 90.2 / 90.8; held-out noise 10 s 89.5 / 89.4).
+- H10-1 **pass**: mixednoise − mixed at 10 s, held-out noise +69.5 [66.1, 73.0] (507 clips with
+  a held-out-track item at 10 s).
+- H10-2 **pass**: native − 10 s held-out noise 4.5 [2.6, 6.5].
+- H10-3 **pass**: native cost vs control −0.2 [−1.2, +0.7].
+- H10-4 **pass**: 10 s fbank-pad vs mixed −0.5 [−1.3, +0.2].
+- Descriptive: held-out vs seen tracks within ±1 pp at every length (CIs span 0).
+  Training on 4 noise types generalizes to the 2 others.
+- Context, not a fair comparison: AST (no length training) is at 72.9% pooled at
+  10 s; the fine-tuned AuM is at 90.5%. AST was not given the same fine-tuning.
+
 ## 2026-12-28 — Phase 10 PRE-REGISTRATION: does adding noise padding to mixed-length training fix the noise condition on unseen noise? (written before the run)
 
 Motivation: phase 9's mixed arm fixes zero padding completely, but transfer to

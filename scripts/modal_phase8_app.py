@@ -538,3 +538,10 @@ def ft10_full():
     ev = [step8_job.spawn(POS, ["--ckpt", f"{VOL}/ft/mixednoise_s{s}/final.pth", "--arch", "base_v1",
                                 "--variants", "resample"], f"phase10_ft_mixednoise_s{s}.jsonl") for s in (0, 1)]
     print("eval return codes:", [c.get() for c in ev])
+
+
+@app.local_entrypoint()
+def ft10_eval():
+    ev = [step8_job.spawn(POS, ["--ckpt", f"{VOL}/ft/mixednoise_s{s}/final.pth", "--arch", "base_v1",
+                                "--variants", "resample"], f"phase10_ft_mixednoise_s{s}.jsonl") for s in (0, 1)]
+    print("eval return codes:", [c.get() for c in ev])
