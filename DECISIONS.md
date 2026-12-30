@@ -2,6 +2,90 @@
 
 Every design choice and deviation from the project brief, with the reason. Newest entries at the top.
 
+## 2026-12-30 — Phase 11 PRE-REGISTRATION: the same fix for AST, and quantization on the fixed AuM (written before any run)
+
+Motivation. The paper compares an AuM that was given mixed-length fine-tuning with
+an AST that was not, which is not a fair architecture comparison. Separately, H9-7
+failed on the zero-padding-only model, whose noise accuracy was still degraded; the
+mixed + noise model (phase 10) restores both paddings, so it is the right model to
+retest the sensitivity account of §7 on.
+
+### Part A: AST with the phase 10 recipe
+
+**Training** (`phase9_finetune.py --model ast`). Start: `MIT/ast-finetuned-speech-commands-v2`
+(AudioSet-pretrained, fine-tuned on SPC by AST's authors). AuM's SPC training script is
+AST's (same mixup, SpecAugment, BCE, Adam betas, wd, noise/roll), and AST's feature
+extractor uses the same dataset stats (mean −6.845978, std 5.5654526, read from its
+`preprocessor_config.json`), so the phase 10 recipe applies unchanged: lr 2.5e-5, batch 64, 2 epochs
+(2,651 steps), bf16 autocast, same data, same lengths (U{1.28, 2, 3, 4, 5} s), same
+zero/noise mix (p 0.5), same 4 training noise recordings. Label order: AST's `label2id`
+equals AuM's label CSV for all 35 classes (checked locally). Position embeddings: for longer batches,
+the native 12×12 grid is resampled in time with the eval's bicubic interpolation,
+inside the forward pass so it trains; the saved checkpoint keeps the native grid.
+Arms, **one seed each (seed 0)**, to save credit (the two AuM mixednoise seeds differed by at
+most 1.2 pp in any length × padding cell): `ast_native` (control, every clip at 128 frames) and `ast_mixednoise`.
+If batch 64 does not fit at 5 s, 2 × 32 with gradient accumulation (same effective
+batch); logged if used.
+
+Wiring checks (must pass before the full run): flexible AST vs the eval's AST at 3 s and
+5 s, max |Δlogit| < 1e-3; save/load round trip < 1e-4; the released AST's argmax equals the
+training target index on ≥ 95% of 300 un-mixed training clips (catches any label
+mismatch between the training targets and AST's head).
+
+**Evaluation:** the 700 fresh clips, native / 2 / 3 / 5 / 10 s, noise and fbank-pad ×
+start / middle / end, full precision (`phase8_quant_length_eval.py --model ast --ast-ckpt`,
+the same path that produced AST's released numbers). Paired cluster bootstrap over clips
+(10,000).
+- H11-A1: ast_mixednoise − ast_native at 10 s, pooled over the 6 placements, CI lower bound > 5 pp.
+- H11-A2: ast_mixednoise native ≥ ast_native native − 1.0 pp (point estimate).
+- **H11-A3 (the architecture comparison).** Residual length cost after the same fix,
+  D = [AuM mixednoise_s0 (native − 10 s)] − [ast_mixednoise (native − 10 s)], pooled over
+  placements, paired by clip. Reading, fixed now:
+  CI inside [−3, +3] pp → equal after the fix (the cliff is a training-length effect, not
+  an extrapolation limit of the architecture); CI lower bound > +3 → AuM keeps a deficit;
+  CI upper bound < −3 → AuM extrapolates better after the fix; otherwise inconclusive.
+  AuM seed 1 reported alongside, not tested. Precision check from existing data: the
+  same D between the two AuM seeds is +1.2 [−0.2, +2.5], so a ±3 margin is reachable.
+  Contingent rule, fixed now: if the CI crosses −3 or +3, train `ast_mixednoise` seed 1
+  (≈ $1), average the two AST seeds per clip, compare against the mean of AuM seeds 0
+  and 1, and that result is final.
+- Descriptive: the same D at 2, 3, 5 s; held-out vs seen noise recordings for AST;
+  whether native-length fine-tuning alone changes AST.
+
+### Part B: static W8A8 on the fixed AuM
+
+`phase8_quant_length_eval.py --model aum --ckpt ft/mixednoise_s0/final.pth`, lengths native
+/ 2 / 3 / 5 s, 700 clips: fp; static per-tensor W8A8 with calibration seeds 0, 1, 2;
+per-input scale at out_proj only (dynout, seed 0). Excess = AuM drop − AST drop (released AST,
+existing step 4 runs, same calibration seeds).
+H9-7 stays reported as failed; B1 is a retest of the same criterion on a different
+(fully fixed) model, not a rerun.
+- H11-B1 (same criterion as H9-7): excess at 3 s, seed 0, pooled placements, is smaller for
+  mixednoise_s0 than for the native-arm control (+3.5) by ≥ 2 pp (point estimates).
+- H11-B2 (is the length interaction gone?): for mixednoise_s0, 3 seeds pooled,
+  excess(3 s) − excess(native), paired by clip. Three outcomes, fixed now: CI includes 0
+  → the interaction is gone; CI above 0 with upper bound < 2 pp → reduced, not gone;
+  otherwise it persists. (Released model: about +4.) Whichever it is goes into the paper.
+- Descriptive: dynout residual; excess at 2 and 5 s; flip rates.
+
+### Cost controls (December's runs used the full $30)
+Where December's money went (per-app billing): about $20 on evaluation jobs and $7 on
+training (of which $1.3 was the crashed run). Training jobs asked for 8 CPUs / 32 GB, and
+CPU + memory were ~46% of their cost.
+- Training: memory 16 GB. CPU count chosen by measurement: the smoke runs 30 steps at 4
+  and at 8 CPUs and logs s/step, data-wait time and peak RSS; the full run uses whichever
+  costs less per step. Projected cost (s/step × 2,651 × hourly rate) is written down
+  before launch.
+- Evaluation: Part B evaluates 5 conditions, not the earlier 20-plus; AST evaluations
+  are full precision only.
+- Timeouts: 3 h for training, 2 h for evaluation, so a hang cannot run for long.
+- One seed per AST arm; no other new training. Part C (fix on a second checkpoint) is
+  deferred.
+- Smoke first: 30 training steps per AST arm (including a forced 5 s batch, to test memory),
+  and `--limit 4` evals; full runs only after the smokes pass.
+- Estimated total ≈ $5–7. Spend is checked with `modal billing report` after each stage;
+  if Phase 11 passes $10, stop and report.
+
 ## 2026-12-29 — Paper §6 corrections from review, and two checks
 
 - Held-out-track recomputation verified: with six constant-valued sentinel
